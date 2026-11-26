@@ -1,0 +1,8 @@
+# Versions used on Google Colab (Nov 2026). After your next Colab run, replace these
+# with the exact versions from:  !pip freeze | grep -E "torch|numpy|opencv|scipy|matplotlib"
+torch
+torchvision
+numpy
+scipy
+opencv-python-headless
+matplotlib

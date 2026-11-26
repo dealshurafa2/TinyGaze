@@ -1,0 +1,91 @@
+{
+ "input_size": 112,
+ "params": 1519906,
+ "macs": 15935560,
+ "blocks": [
+  {
+   "block": "features[0]",
+   "type": "Conv2dNormActivation",
+   "params": 464,
+   "macs": 1354752
+  },
+  {
+   "block": "features[1]",
+   "type": "InvertedResidual",
+   "params": 744,
+   "macs": 313856
+  },
+  {
+   "block": "features[2]",
+   "type": "InvertedResidual",
+   "params": 3864,
+   "macs": 1368864
+  },
+  {
+   "block": "features[3]",
+   "type": "InvertedResidual",
+   "params": 5416,
+   "macs": 983136
+  },
+  {
+   "block": "features[4]",
+   "type": "InvertedResidual",
+   "params": 13736,
+   "macs": 761952
+  },
+  {
+   "block": "features[5]",
+   "type": "InvertedResidual",
+   "params": 57264,
+   "macs": 1265520
+  },
+  {
+   "block": "features[6]",
+   "type": "InvertedResidual",
+   "params": 57264,
+   "macs": 1265520
+  },
+  {
+   "block": "features[7]",
+   "type": "InvertedResidual",
+   "params": 21968,
+   "macs": 672120
+  },
+  {
+   "block": "features[8]",
+   "type": "InvertedResidual",
+   "params": 29800,
+   "macs": 865296
+  },
+  {
+   "block": "features[9]",
+   "type": "InvertedResidual",
+   "params": 91848,
+   "macs": 1276416
+  },
+  {
+   "block": "features[10]",
+   "type": "InvertedResidual",
+   "params": 294096,
+   "macs": 2165760
+  },
+  {
+   "block": "features[11]",
+   "type": "InvertedResidual",
+   "params": 294096,
+   "macs": 2165760
+  },
+  {
+   "block": "features[12]",
+   "type": "Conv2dNormActivation",
+   "params": 56448,
+   "macs": 884736
+  },
+  {
+   "block": "classifier",
+   "type": "Sequential",
+   "params": 592898,
+   "macs": 591872
+  }
+ ]
+}

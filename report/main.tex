@@ -1,0 +1,267 @@
+% This must be in the first 5 lines to tell arXiv to use pdfLaTeX, which is strongly recommended.
+\pdfoutput=1
+% CS4085 Item 2 report, laid out exactly like the course template ("Template for CS224u final papers",
+% ACL 2022 style files: acl.sty and acl_natbib.bst from acl-org/acl-style-files, tag 2021-12).
+% Set THIS file as the main document in Overleaf (Menu -> Main document -> main.tex).
+
+\documentclass[11pt]{article}
+
+% Final version (no line numbers), as in the course template.
+\usepackage[final]{acl}
+
+% Standard package includes
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+
+% Packages used by our figures and tables
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{array}
+
+\title{TinyGaze: Can a Compressed Webcam Gaze Model\\Still Personalize to New Users?}
+
+\author{Danya Alshurafa \\
+  Effat University / Jeddah, Saudi Arabia \\
+  \texttt{Dealshurafa@effat.edu.sa} \\\And
+  Sedra Masalha \\
+  Effat University / Jeddah, Saudi Arabia \\
+  \texttt{Smmasalha@effat.edu.sa} \\}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Webcam-based gaze estimation could give people who cannot use a mouse a low-cost way to point and click, but person-independent models are typically several degrees off for an individual user, and accurate models are often too large to run live in a web browser. Few-shot personalization and model compression each address one of these problems, yet it is unclear whether personalization still helps once a model has been compressed. We ask whether a tiny, compressed gaze model can still personalize to a new person from a few calibration samples, and how much personalization actually helps. We study three models: a person-independent baseline (M0) built on an ImageNet-pretrained MobileNetV3-Small, a personalized version (M1) adapted from 3, 5 or 9 calibration samples, and a compressed version (M2) with an INT8-quantized backbone and a small floating-point head that is personalized on the user's device. This report covers the dataset and the baseline. We normalize the 37,667 webcam images of MPIIFaceGaze and evaluate with leave-one-person-out cross-validation over its 15 participants. M0 has 1.52M parameters and 15.9M MACs, and reaches a mean angular error of $6.56 \pm 0.08^\circ$ over three seeds, compared with $11.31^\circ$ for a mean predictor. Errors vary strongly between people (about $4^\circ$ to $11^\circ$), which motivates personalization. We close with the experimental plan for testing M1 and M2.
+\end{abstract}
+
+\section{Introduction}
+
+People who cannot use a mouse or keyboard need another way to point and click. Commercial eye trackers solve this but need extra hardware, while almost every laptop already has a webcam. Deep networks can estimate where a person looks from a webcam image \citep{krafka2016eye,zhang2017fullface}, but two problems stand in the way of a practical tool. First, a person-independent model is typically several degrees off for any individual user, because eye shape, glasses and lighting differ between people. Second, accurate models are often too large to run live, next to face tracking, inside a web browser on an ordinary laptop.
+
+Few-shot personalization, where a new user looks at a handful of calibration dots, is known to reduce the per-person error \citep{park2019faze,he2019ondevice,linden2019personalize}. Compression, such as 8-bit integer (INT8) quantization, is known to shrink gaze models with little accuracy loss \citep{bonazzi2023tinytracker}. What has not been tested is whether the two work \emph{together}: does personalization still help once the model has been compressed?
+
+\paragraph{Research question.} \emph{Can a tiny, compressed gaze model still personalize to a new person from a few calibration samples, and how much does personalization actually help?}
+
+We study this with three models. M0 is a person-independent baseline built on MobileNetV3-Small \citep{howard2019mobilenetv3}. M1 adds few-shot personalization from $k\in\{3,5,9\}$ samples. M2 quantizes the shared backbone of M1 to INT8 and keeps a small floating-point head that is personalized on the user's device. We test two hypotheses:
+\begin{itemize}
+  \item \textbf{H1:} with 9 calibration samples, M1 lowers the mean angular error on unseen people by at least 15\% compared with M0.
+  \item \textbf{H2:} M2 is at least $3\times$ smaller and $2\times$ faster than M1 on CPU, while keeping at least 80\% of M1's error reduction over M0.
+\end{itemize}
+
+\paragraph{Contributions (planned).} (1) A leave-one-person-out comparison of three personalization methods (last-layer fine-tuning, MAML meta-learning, and closed-form ridge calibration) on the same tiny backbone; (2) a measurement of how much of the personalization gain survives INT8 quantization, with size, MACs and latency reported next to every accuracy number; (3) a browser demo that runs the compressed model live from a laptop webcam. This report covers Milestones 1 and 2: the dataset, the baseline M0 and the experimental plan.
+
+% ----------------------------------------------------------------------------
+\section{Prior Literature}
+
+\paragraph{Gaze from an ordinary camera.} \citet{krafka2016eye} trained iTracker on 2.4 million crowdsourced phone and tablet frames and showed that a CNN can track gaze without special hardware (1.71\,cm on phones without calibration). \citet{zhang2017fullface} introduced MPIIFaceGaze and showed that the \emph{full face}, not only the eyes, carries useful gaze information; their spatial-weights CNN reached 4.8$^\circ$ in leave-one-person-out evaluation. \citet{cheng2021review} review deep appearance-based gaze estimation and provide a common benchmark, including the data normalization we use.
+
+\paragraph{Few-shot personalization.} FAZE \citep{park2019faze} learns a gaze representation and adapts it to a new person with MAML \citep{finn2017maml}, reaching 3.42$^\circ$ on MPIIGaze with only 3 calibration samples. \citet{he2019ondevice} personalize a very small model on a phone from 2 to 9 points and report about 23\% lower error with 9 points. \citet{linden2019personalize} describe each person by a few latent numbers that are fitted on a frozen network, reaching 2.70$^\circ$ on MPIIGaze with 9 samples. \citet{chen2020offset} show that much of the person-specific error is a simple offset that can be estimated from very few points. These results motivate M1, but all of them use full-precision models.
+
+\paragraph{Lightweight and browser-based gaze.} WebGazer \citep{papoutsaki2016webgazer} runs in any browser and calibrates itself from user clicks, but it uses ridge regression on raw eye pixels rather than a learned CNN. TinyTracker \citep{bonazzi2023tinytracker} quantizes a gaze CNN to INT8, about $41\times$ smaller than iTracker, with a small accuracy loss, but evaluates only person-independent accuracy. \citet{valliappan2020smartphone} show that a small personalized CNN on a phone can approach dedicated eye trackers. Our M2 uses the standard integer quantization scheme of \citet{jacob2018quantization}.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{2.3cm}p{3.0cm}p{2.2cm}p{1.9cm}p{2.4cm}p{2.7cm}}
+\toprule
+\textbf{Paper} & \textbf{Main idea} & \textbf{Model} & \textbf{Dataset} & \textbf{Results} & \textbf{Limitations} \\
+\midrule
+\citet{krafka2016eye} & CNN gaze from phone/tablet camera & iTracker (eyes + face + face grid) & GazeCapture & 1.71\,cm phone (no calib.), 1.34\,cm with 13 points & 4-point SVR calibration made error worse; iOS devices only \\
+\citet{zhang2017fullface} & Full face carries gaze info & AlexNet-based CNN with spatial weights & MPIIGaze / MPIIFaceGaze, EYEDIAP & 4.8$^\circ$ (leave-one-person-out) & Large network, 448$\times$448 input; no personalization \\
+\citet{cheng2021review} & Review and common benchmark & Many & MPIIFaceGaze, ETH-XGaze, others & Standardized comparison & Survey; not about tiny models \\
+\citet{park2019faze} & Meta-learned few-shot adaptation & Disentangling encoder + MAML & MPIIGaze, GazeCapture & 3.42$^\circ$ MPIIGaze, 3 samples & Full-precision; complex training \\
+\citet{he2019ondevice} & On-device few-shot personalization & SAGE ($\approx$42 MFLOPs) + SFO & GazeCapture, MPIIFaceGaze & $\approx$23\% lower error with 9 points & Not quantized; no browser; MPIIFaceGaze numbers only in a figure \\
+\citet{linden2019personalize} & Person = few latent parameters & CNN + per-person latent vector & MPIIGaze & 2.70$^\circ$ with 9 samples & Full-precision; eye images \\
+\citet{chen2020offset} & Person error is mostly an offset & CNN + subject-specific bias & MPIIGaze, EYEDIAP & 4.5$^\circ$ MPIIGaze (no calib.); up to 35.6\% lower error with calibration & Offset needs several samples of one point (16 on MPIIGaze) \\
+\citet{papoutsaki2016webgazer} & Browser eye tracking from clicks & Ridge regression on eye pixels & Own user study & Approximate gaze only & No deep model \\
+\citet{bonazzi2023tinytracker} & Fully INT8 gaze model on sensor & Quantized CNN, $\approx$0.6\,MB & GazeCapture & 41$\times$ smaller than iTracker, small accuracy loss & No personalization \\
+\citet{valliappan2020smartphone} & Cheap phone eye tracking + calibration & Small CNN + personalization & Own data & Close to dedicated trackers & Phone, proprietary pipeline \\
+\bottomrule
+\end{tabular}
+\caption{Comparison of related work. Numbers are as reported in each paper and are not directly comparable across datasets or units.}
+\label{tab:related}
+\end{table*}
+
+\paragraph{Research gap.} \emph{What is known:} few-shot personalization reduces gaze error on full-precision models \citep{park2019faze,he2019ondevice,linden2019personalize}, and gaze CNNs can be quantized to INT8 with small person-independent accuracy loss \citep{bonazzi2023tinytracker}. \emph{What is unclear:} whether the personalization gain survives quantization, and which personalization method (fine-tuning, meta-learning or closed-form calibration) works best on the same tiny backbone. \emph{How we answer it:} we compare M0, M1 and M2 on the same data, splits and training budget, and report the fraction of M1's gain that M2 keeps (E1--E3 in Table~\ref{tab:experiments}). We do not claim that nobody has studied tiny gaze models or personalization; our contribution is to test them together.
+
+% ----------------------------------------------------------------------------
+\section{Data}
+
+\paragraph{Source and license.} We use MPIIFaceGaze \citep{bulling2023mpiifacegaze,zhang2017fullface}, downloaded from DaRUS (doi:10.18419/DARUS-3240, V1). It contains webcam images of 15 participants (p00--p14) recorded on their own laptops during everyday use over several days. Each image is annotated with the on-screen gaze target, six facial landmarks, the 3D head pose, the 3D face center and the 3D gaze target, and each participant has a camera calibration file. The dataset is licensed CC BY-NC-SA 4.0 (non-commercial use).
+
+\paragraph{Statistics.} The download contains \textbf{37{,}667} annotated images. The number per person is unbalanced (Figure~\ref{fig:data}a and Table~\ref{tab:datastats}): ten people have between 2{,}719 and 2{,}929 images, p10 and p11 about 2{,}200, and p12--p14 only about 1{,}500. Gaze pitch ranges from about $-36^\circ$ to $+7^\circ$ and yaw from about $-33^\circ$ to $+45^\circ$ (Figure~\ref{fig:data}b); most gaze points are below the camera, because the screen sits below the webcam. Because this is a regression task there are no classes; the relevant imbalance is between \emph{people}. We handle it by reporting the error per person and averaging over people, so people with many images do not dominate the result.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lr}
+\toprule
+ & \textbf{Value} \\
+\midrule
+Participants & 15 \\
+Annotated images & 37{,}667 \\
+Images per person (min / max) & 1{,}498 / 2{,}929 \\
+Recording days per person (min / max) & 7 / 67 \\
+Gaze pitch range & $-36.5^\circ$ to $+6.7^\circ$ \\
+Gaze yaw range & $-33.3^\circ$ to $+44.9^\circ$ \\
+Exact duplicate images & 0 \\
+Images shared between people & 0 \\
+\bottomrule
+\end{tabular}
+\caption{MPIIFaceGaze statistics computed on our normalized crops (from \texttt{dataset\_stats.csv} and \texttt{duplicates.txt}).}
+\label{tab:datastats}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_samples_per_person.png}\\[2pt]
+\includegraphics[width=0.62\linewidth]{figures/fig_gaze_distribution.png}
+\caption{(a) Images per participant. (b) Gaze direction (pitch, yaw) over all 15 participants, in the normalized camera frame.}
+\label{fig:data}
+\end{figure}
+
+\paragraph{Preprocessing (normalization).} The DaRUS download contains the original full webcam frames, so we normalize them ourselves. Following \citet{sugano2014learning} and \citet{zhang2018revisiting}, we first undistort each frame with the participant's camera calibration. We then define a virtual camera that looks straight at the face center from a fixed distance of 600\,mm, with the head's horizontal axis kept horizontal (this removes head roll). The image is warped into this camera with a perspective transform, and the gaze vector (gaze target minus face center) is rotated the same way and converted to pitch and yaw angles. Crops are stored at 128$\times$128 pixels (focal length scaled from 960 at 224 pixels) and resized to 112$\times$112 for training, which also allows an input-size ablation at 96$\times$96. We checked the result visually on three random images per person (Figure~\ref{fig:norm}): faces are upright, centered and of similar size, and the drawn gaze arrows agree with the eye direction. This differs from our Item~1 proposal, which assumed a pre-normalized release of 3{,}000 images per person; the DaRUS release instead provides the raw frames.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/normalization_examples.png}
+\caption{Examples of normalized 128$\times$128 face crops from different participants (glasses, lighting, skin tone). Red arrows show the labeled gaze direction projected onto the image.}
+\label{fig:norm}
+\end{figure*}
+
+\paragraph{Splits and leakage.} Images of the same person are strongly correlated (consecutive webcam frames, same face), so a random image split would leak identity information from training into testing. We therefore split \emph{by person} with leave-one-person-out cross-validation: in fold $i$, participant $p_i$ is the test person, participant $p_{(i+1)\bmod 15}$ is the validation person used only to choose the training epoch, and the remaining 13 participants are used for training. Every person is the test person exactly once, and test results are never used to choose any setting. The fold definitions and the exact sample IDs (e.g.\ \texttt{p00/day01/0005.jpg}) are saved in \texttt{lopo\_splits.json}. We found no exact duplicate images and no image shared between people. A rough perceptual hash finds many near-duplicates \emph{within} a person, which is expected for webcam frames and harmless under person-level splits. For M1 and M2, the $k$ calibration samples of a test person will be drawn from that person's images and excluded from that person's evaluation set.
+
+% ----------------------------------------------------------------------------
+\section{Model}
+
+\subsection{M0: person-independent baseline}
+
+\paragraph{Architecture.} M0 is MobileNetV3-Small \citep{howard2019mobilenetv3} initialized with ImageNet-pretrained weights \citep{deng2009imagenet} (torchvision \texttt{IMAGENET1K\_V1}). Figure~\ref{fig:arch} shows the data flow. A 3$\times$112$\times$112 normalized face crop enters a stride-2 3$\times$3 convolution, followed by 11 \emph{bottleneck} (inverted residual) blocks. Each block expands the channels with a 1$\times$1 convolution, filters each channel separately with a depthwise 3$\times$3 or 5$\times$5 convolution, optionally reweights channels with squeeze-and-excitation (SE), and projects back with a 1$\times$1 convolution, with a skip connection when the shapes match. Depthwise convolutions are what make the network cheap: they cost far fewer multiply-accumulates than ordinary convolutions. The spatial size shrinks from 56$\times$56 to 4$\times$4 while the channels grow from 16 to 96, so early blocks capture edges and textures and later blocks capture larger patterns such as eye and head configuration. A 1$\times$1 convolution to 576 channels and global average pooling give a 576-dimensional face descriptor. We replace the original 1000-class output layer with a 2-unit linear layer, so the head is FC 576$\to$1024, h-swish, dropout 0.2, FC 1024$\to$2, which outputs gaze pitch and yaw in radians.
+
+\paragraph{Why this architecture.} It is designed for mobile CPUs, has only 1.52\,M parameters and 15.9\,M MACs at our input size (Table~\ref{tab:cost}), and its clear split into a large shared feature extractor (0.93\,M parameters) and a small head matches our M1/M2 design: the backbone can be frozen and quantized, and only the head is personalized. ImageNet pretraining gives useful low-level features, which matters because MPIIFaceGaze has only 15 people.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/m0_architecture.pdf}
+\caption{Architecture of M0 (MobileNetV3-Small, ImageNet-pretrained) at 112$\times$112 input, with output shape, parameters and MACs per stage. In M1 only the head is personalized; in M2 the backbone is frozen and quantized to INT8.}
+\label{fig:arch}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+\textbf{Part} & \textbf{Params} & \textbf{MACs} \\
+\midrule
+Stem (conv 3$\times$3) & 464 & 1.35\,M \\
+Bottlenecks 1--11 & 870{,}096 & 13.10\,M \\
+Last conv 1$\times$1 & 56{,}448 & 0.88\,M \\
+Head (2 FC layers) & 592{,}898 & 0.59\,M \\
+\midrule
+\textbf{Total} & \textbf{1{,}519{,}906} & \textbf{15.94\,M} \\
+Size (float32) & \multicolumn{2}{r}{6.08\,MB} \\
+\bottomrule
+\end{tabular}
+\caption{Cost of M0 at 112$\times$112, counted with forward hooks over all convolution and linear layers (batch norm and activations excluded). At 96$\times$96 the parameters are unchanged and the MACs drop to 11.05\,M.}
+\label{tab:cost}
+\end{table}
+
+\subsection{M1: few-shot personalization (deep learning contribution)}
+
+A new user provides $k\in\{3,5,9\}$ labeled calibration images. We will compare three ways of using them, all starting from the trained M0 of the same fold: (a) \emph{fine-tuning} the head (and, as an ablation, the last bottleneck blocks) for a few gradient steps; (b) \emph{meta-learning} with MAML \citep{finn2017maml}, where each training person is a task, so that the network is trained to adapt well from $k$ samples; and (c) \emph{ridge calibration}, a closed-form linear map from the frozen 576-dimensional features (or from M0's predicted angles) to the person's gaze. We expect personalization to help because a large part of the per-person error is systematic, for example a constant offset caused by eye shape \citep{chen2020offset}, which a few samples can correct. The risk is overfitting with very small $k$ \citep{krafka2016eye}; with only 13 training people per fold MAML also has few tasks, so we will sample many small tasks per person.
+
+\subsection{M2: INT8 quantization (efficiency contribution)}
+
+We will quantize the backbone of M1 to 8-bit integers, both with post-training quantization (PTQ) and with quantization-aware training (QAT) \citep{jacob2018quantization}, while keeping the small head in floating point so it can still be personalized on the user's device. The model is exported to ONNX and run with ONNX Runtime Web. INT8 weights take a quarter of the storage of 32-bit weights, and integer arithmetic is usually faster on CPUs, so we expect a $3$--$4\times$ smaller model and lower latency. The expected cost is a small loss of accuracy from rounding, and possibly a smaller personalization gain if quantization damages the features the head relies on; measuring this is the point of E2.
+
+% ----------------------------------------------------------------------------
+\section{Methods}
+
+\subsection{Training and evaluation of M0}
+
+\paragraph{Training.} We minimize the L1 loss between predicted and true (pitch, yaw), as in \citet{zhang2017fullface}. We use AdamW \citep{loshchilov2019adamw} with learning rate $10^{-3}$, one-cycle schedule, weight decay $10^{-4}$, batch size 128 and 10 epochs. Augmentation is a random shift of up to 8 pixels and random brightness ($\pm$0.2) and contrast ($\times$0.8--1.2); we do not flip images, because a flip would also require flipping the yaw label. After each epoch we compute the angular error on the validation person and keep the weights of the best epoch.
+
+\paragraph{Metric.} We convert predicted and true (pitch, yaw) into 3D unit vectors and report the mean angle between them in degrees (mean angular error), first per test person and then averaged over the 15 people. As a simple reference, a \emph{mean predictor} always outputs the mean gaze of the training people.
+
+\paragraph{Sanity checks.} (1) \emph{Overfit-one-batch test:} with dropout disabled, M0 must fit 32 fixed images from p00; the error fell from 72.7$^\circ$ to 0.002$^\circ$ in 500 steps (learning rate $10^{-3}$ with cosine decay), so the model, labels and loss are implemented correctly. (2) The visual normalization check (Figure~\ref{fig:norm}).
+
+\subsection{Experimental plan}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lp{1.5cm}p{3.6cm}}
+\toprule
+\textbf{ID} & \textbf{Comparison} & \textbf{Research question} \\
+\midrule
+E1 & M1 vs M0 & Does personalization help, and by how much? (H1) \\
+E2 & M2 vs M1 & How much cost is saved, and how much of the gain is lost? (H2) \\
+E3 & M2 vs M0 & Does the final tiny system keep a real improvement? \\
+E4 & Ablations & $k$ = 3/5/9; which layers adapt (head only vs head + last blocks); with vs without meta-learning; input 112 vs 96; PTQ vs QAT \\
+\bottomrule
+\end{tabular}
+\caption{Planned experiments.}
+\label{tab:experiments}
+\end{table}
+
+\paragraph{Fair comparison.} All models use the same normalized data, the same 15 leave-one-person-out folds and validation people, the same input size and the same training budget. For a test person, the $k$ calibration samples are chosen with a fixed seed, excluded from that person's evaluation images, and the same samples are used for every M1 and M2 variant. Every result is repeated with seeds 0, 1 and 2 and reported as mean $\pm$ std; single runs are labeled preliminary.
+
+\paragraph{Metrics.} Accuracy: mean angular error ($^\circ$), and on-screen error in cm and pixels using each participant's screen calibration. Cost: parameters, model size (MB), MACs, peak memory, and median latency with inter-quartile range on one fixed laptop (13th Gen Intel Core i7-1355U CPU, 10 cores and 12 threads, 16\,GB RAM), with warm-up runs, batch size 1 and a fixed number of threads, plus frames per second in the browser. We report cost next to every accuracy number, because fewer parameters or MACs do not guarantee lower latency.
+
+\paragraph{Compute and reproducibility.} Training runs on Google Colab (T4 GPU); latency is measured on the fixed team laptop. The code (data preparation, splits, training, evaluation) is in our GitHub repository (\url{https://github.com/dealshurafa2/TinyGaze}) with a requirements file, the split file with sample IDs, the seeds, and the result files behind every table and figure. The dataset and model weights are not committed.
+
+% ----------------------------------------------------------------------------
+\section{Results}
+
+M0 reaches a mean angular error of \textbf{6.56$\pm$0.08$^\circ$} over the 15 leave-one-person-out folds (mean $\pm$ standard deviation over seeds 0, 1 and 2; per-seed means 6.58, 6.45 and 6.65$^\circ$). The mean predictor reaches 11.31$^\circ$, so M0 reduces the error by 42\% and beats the reference for every participant (Figure~\ref{fig:perperson}). Training and validation losses decrease smoothly and the validation error levels off after about 7 epochs (Figure~\ref{fig:curves}); the gap between training and validation loss reflects the difference between seen and unseen people. Each fold trains in about 1.8 minutes on a Colab T4 GPU.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/m0_per_person.pdf}
+\caption{M0 test error per person (mean $\pm$ std over 3 seeds) versus the mean-predictor reference.}
+\label{fig:perperson}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/m0_loss_curves.png}
+\caption{M0 training and validation L1 loss (left) and validation angular error (right), averaged over the 15 folds, for 3 seeds.}
+\label{fig:curves}
+\end{figure}
+
+
+% ----------------------------------------------------------------------------
+\section{Analysis}
+
+The variation between seeds is small, but the variation between people is large: from about 4.3$^\circ$ (p00) to about 11.1$^\circ$ (p03), with p03, p14 and p09 consistently the hardest. This person-to-person gap is the motivation for M1. For context, \citet{zhang2017fullface} report 4.8$^\circ$ on MPIIFaceGaze with a much larger AlexNet-based network at 448$\times$448 input. Their protocol differs from ours (a fixed evaluation subset of 3{,}000 images per person with right-eye images flipped), so the numbers are not directly comparable.
+
+\paragraph{What the baseline does and does not show.} The baseline is credible: it passes the overfit test, its loss curves show no instability, it is stable across seeds, and it clearly beats the mean predictor. It does not yet tell us anything about personalization or compression; those are the questions of E1--E3. The consistently hard participants suggest that part of the error is person-specific and systematic rather than random noise, which is the kind of error a few calibration samples should be able to correct \citep{chen2020offset}. Whether this holds is an untested expectation until M1 is run.
+
+% ----------------------------------------------------------------------------
+\section{Conclusion}
+
+We prepared MPIIFaceGaze for person-independent evaluation (normalization, leave-one-person-out splits with saved sample IDs, and leakage and duplicate checks) and established M0, a 1.52\,M-parameter MobileNetV3-Small baseline with a mean angular error of 6.56$\pm$0.08$^\circ$ on unseen people. The large differences between people motivate the next step: M1 personalization from 3, 5 and 9 calibration samples (ridge calibration and last-layer fine-tuning first, then MAML), followed by M2 INT8 quantization with on-device personalization of a floating-point head, and a browser demo. In the longer term, the same approach could extend to hands-free control of the whole desktop with an ordinary laptop webcam.
+
+% ----------------------------------------------------------------------------
+\section*{Known Project Limitations}
+
+MPIIFaceGaze has only 15 participants, so results may not generalize to the full range of faces, ages, skin tones, eyewear and cameras; our planned volunteer test set is small as well. All participants used laptops with the screen below the camera, so the gaze range is limited (mostly downward, pitch above about $-36^\circ$). Our normalization relies on the dataset's annotated landmarks and head pose; in the live demo these will come from MediaPipe and may be less accurate. Our protocol (all 37{,}667 annotated images, no flipping, one validation person) differs from the original MPIIFaceGaze evaluation, so our numbers are not directly comparable with published ones. Gaze estimation is personal data: any deployment should keep video on the user's device and ask for informed consent. The system is a research prototype and is not validated as an assistive or medical device.
+
+\section*{Authorship Statement}
+
+Both authors contributed equally to this project, and every step was discussed and agreed on together. Danya located and obtained the MPIIFaceGaze dataset, set up the data pipeline, and ran the M0 training and evaluation experiments on her laptop and Colab. Sedra analyzed the experimental results, including the per-participant errors and the training and validation curves, and created the M0 architecture diagram with its parameter and MAC counts. The remaining work was shared equally: Danya led the literature comparison and the Data section, and Sedra led the Model and Methods sections and the experiment plan. Both authors wrote the Introduction, Results, Analysis and Conclusion together and reviewed the full report.
+
+\section*{AI Use Statement}
+
+We used Claude (Anthropic) as an AI assistant for this milestone, in line with the course AI guide. We provided our papers, notes, dataset and project plan, and Claude helped us organize the literature comparison table and research gap, check the dataset for imbalance, duplicates and leakage, write and debug the data pipeline and M0 training code, and structure and draft the report. Overall, we used Claude as an assistant tool to deepen our understanding, improve our results, and enhance the quality of the final outcome.
+
+\bibliography{refs_item2}
+
+\end{document}

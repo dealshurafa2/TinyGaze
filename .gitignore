@@ -1,0 +1,11 @@
+# never commit the dataset, prepared crops, weights or credentials
+data/
+*.zip
+*.npz
+*.pt
+*.pth
+*.onnx
+*_pred.npy
+.env
+__pycache__/
+.ipynb_checkpoints/
