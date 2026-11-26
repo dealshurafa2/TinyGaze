@@ -1,0 +1,5 @@
+exact duplicate groups: 0
+exact duplicates shared between different people (leakage risk): 0
+near-duplicate groups (8x8 average hash, rough): 2990
+Near-duplicates inside one person are expected (consecutive webcam frames) and are
+harmless under LOPO, because a person is never in train and test at once.

@@ -1,5 +1,5 @@
 # never commit the dataset, prepared crops, weights or credentials
-data/
+/data/
 *.zip
 *.npz
 *.pt
