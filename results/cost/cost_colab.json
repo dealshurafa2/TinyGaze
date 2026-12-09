@@ -1,0 +1,97 @@
+{
+ "machine": "Linux-6.6.159+-x86_64-with-glibc2.39",
+ "processor": "x86_64",
+ "python": "3.13.18",
+ "onnxruntime": "1.32.0",
+ "batch": 1,
+ "input": "1x3x112x112",
+ "warmup": 50,
+ "runs": 500,
+ "threads": [
+  1,
+  4
+ ],
+ "note": "Colab CPU (fallback)",
+ "rows": [
+  {
+   "model": "M0 baseline (MobileNetV3-Small, FP32)",
+   "key": "m0",
+   "precision": "fp32",
+   "params": 1519906,
+   "macs": 15935560,
+   "onnx_size_mb": 6.083,
+   "latency_ms_1thread": {
+    "median": 1.081,
+    "q1": 1.029,
+    "q3": 1.147,
+    "iqr": 0.118
+   },
+   "latency_ms_4thread": {
+    "median": 3.749,
+    "q1": 3.355,
+    "q3": 3.847,
+    "iqr": 0.492
+   }
+  },
+  {
+   "model": "M1 strong reference (ResNet-18, FP32)",
+   "key": "m1",
+   "precision": "fp32",
+   "params": 11177538,
+   "macs": 484848640,
+   "onnx_size_mb": 44.7,
+   "latency_ms_1thread": {
+    "median": 16.455,
+    "q1": 13.514,
+    "q3": 17.952,
+    "iqr": 4.438
+   },
+   "latency_ms_4thread": {
+    "median": 31.991,
+    "q1": 28.091,
+    "q3": 42.585,
+    "iqr": 14.494
+   }
+  },
+  {
+   "model": "M2 ours (MobileNetV3-Small INT8 + personalized head)",
+   "key": "m0",
+   "precision": "int8",
+   "params": 1519906,
+   "macs": 15935560,
+   "onnx_size_mb": 1.652,
+   "latency_ms_1thread": {
+    "median": 1.217,
+    "q1": 1.166,
+    "q3": 1.269,
+    "iqr": 0.103
+   },
+   "latency_ms_4thread": {
+    "median": 3.783,
+    "q1": 3.479,
+    "q3": 4.598,
+    "iqr": 1.119
+   }
+  },
+  {
+   "model": "extra: ResNet-18 INT8",
+   "key": "m1",
+   "precision": "int8",
+   "params": 11177538,
+   "macs": 484848640,
+   "onnx_size_mb": 11.295,
+   "latency_ms_1thread": {
+    "median": 9.958,
+    "q1": 7.875,
+    "q3": 10.741,
+    "iqr": 2.867
+   },
+   "latency_ms_4thread": {
+    "median": 19.833,
+    "q1": 17.026,
+    "q3": 29.002,
+    "iqr": 11.976
+   }
+  }
+ ]
+}

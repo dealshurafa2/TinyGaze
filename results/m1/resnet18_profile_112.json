@@ -1,0 +1,56 @@
+{
+ "arch": "resnet18",
+ "input_size": 112,
+ "params": 11177538,
+ "macs": 484848640,
+ "blocks": [
+  {
+   "block": "conv1",
+   "type": "Conv2d",
+   "params": 9408,
+   "macs": 29503488
+  },
+  {
+   "block": "bn1",
+   "type": "BatchNorm2d",
+   "params": 128,
+   "macs": 0
+  },
+  {
+   "block": "layer1",
+   "type": "Sequential",
+   "params": 147968,
+   "macs": 115605504
+  },
+  {
+   "block": "layer2",
+   "type": "Sequential",
+   "params": 525568,
+   "macs": 102760448
+  },
+  {
+   "block": "layer3",
+   "type": "Sequential",
+   "params": 2099712,
+   "macs": 102760448
+  },
+  {
+   "block": "layer4",
+   "type": "Sequential",
+   "params": 8393728,
+   "macs": 134217728
+  },
+  {
+   "block": "avgpool",
+   "type": "AdaptiveAvgPool2d",
+   "params": 0,
+   "macs": 0
+  },
+  {
+   "block": "fc",
+   "type": "Linear",
+   "params": 1026,
+   "macs": 1024
+  }
+ ]
+}
