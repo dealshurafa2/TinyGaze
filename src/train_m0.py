@@ -1,4 +1,4 @@
-"""Step 3: the M0 baseline.
+"""Step 3: the M0 baseline (and, with --arch resnet18, the M1 strong reference).
 
 M0 = MobileNetV3-Small, ImageNet-pretrained (torchvision IMAGENET1K_V1 weights),
 last layer replaced by a 2-output layer (pitch, yaw). Input: normalized face crop,
@@ -16,6 +16,10 @@ Examples
   python train_m0.py --mode overfit --data DATA
   python train_m0.py --mode lopo --data DATA --out results/m0 --seeds 0 1 2 --folds 0 1 2 3 4
   python train_m0.py --mode summary --out results/m0
+
+M1 (strong reference) = ResNet-18, ImageNet-pretrained (torchvision IMAGENET1K_V1), fc -> 2 outputs,
+trained with exactly the same recipe, data, splits, input size and seeds as M0:
+  python train_m0.py --mode lopo --arch resnet18 --data DATA --out results/m1_ref --seeds 0 1 2 --save-ckpt
 """
 import argparse, glob, json, os, sys, time
 
@@ -33,6 +37,18 @@ STD = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)   # because the backb
 
 
 # ------------------------------------------------------------------ model
+def build_model(arch="mnv3s", pretrained=True):
+    """mnv3s = M0 (MobileNetV3-Small); resnet18 = M1 strong reference (ResNet-18)."""
+    if arch == "mnv3s":
+        return build_m0(pretrained)
+    if arch == "resnet18":
+        from torchvision.models import resnet18, ResNet18_Weights
+        m = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1 if pretrained else None)
+        m.fc = nn.Linear(m.fc.in_features, 2)  # 512 -> (pitch, yaw)
+        return m
+    raise ValueError(arch)
+
+
 def build_m0(pretrained=True):
     from torchvision.models import mobilenet_v3_small, MobileNet_V3_Small_Weights
     m = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.IMAGENET1K_V1 if pretrained else None)
@@ -41,10 +57,10 @@ def build_m0(pretrained=True):
     return m
 
 
-def profile(input_size=112):
+def profile(input_size=112, arch="mnv3s"):
     """Count parameters and multiply-accumulates (MACs) with forward hooks.
     MACs of a conv = output pixels x out_channels x (in_channels/groups) x k x k."""
-    m = build_m0(pretrained=False).eval()
+    m = build_model(arch, pretrained=False).eval()
     macs = {}
 
     def hook(mod, inp, out):
@@ -58,18 +74,21 @@ def profile(input_size=112):
         m(torch.zeros(1, 3, input_size, input_size))
     for h in hs: h.remove()
 
-    blocks = [(f"features[{i}]", b) for i, b in enumerate(m.features)] + [("classifier", m.classifier)]
+    if arch == "mnv3s":
+        blocks = [(f"features[{i}]", b) for i, b in enumerate(m.features)] + [("classifier", m.classifier)]
+    else:
+        blocks = [(n, b) for n, b in m.named_children() if sum(x.numel() for x in b.parameters()) or n == "avgpool"]
     rows, tot_p, tot_m = [], 0, 0
     for name, b in blocks:
         p = sum(x.numel() for x in b.parameters())
         mc = sum(macs.get(x, 0) for x in b.modules())
         rows.append((name, type(b).__name__, p, mc)); tot_p += p; tot_m += mc
-    print(f"M0 MobileNetV3-Small, input {input_size}x{input_size}")
+    print(f"{arch}, input {input_size}x{input_size}")
     print(f"{'block':<14}{'type':<22}{'params':>12}{'MACs':>14}")
     for r in rows: print(f"{r[0]:<14}{r[1]:<22}{r[2]:>12,}{r[3]:>14,}")
     print(f"{'TOTAL':<36}{tot_p:>12,}{tot_m:>14,}")
     print(f"size (float32): {tot_p * 4 / 1e6:.2f} MB   MACs: {tot_m / 1e6:.1f} M")
-    return dict(input_size=input_size, params=tot_p, macs=tot_m,
+    return dict(arch=arch, input_size=input_size, params=tot_p, macs=tot_m,
                 blocks=[dict(block=r[0], type=r[1], params=r[2], macs=r[3]) for r in rows])
 
 
@@ -124,7 +143,7 @@ def train_fold(data, fold, seed, a, device):
     set_seed(seed)
     Xtr, Ytr = data.arrays(fold["train"]); Xva, Yva = data.arrays(fold["val"])
     Xte, Yte = data.arrays(fold["test"])
-    model = build_m0(pretrained=not a.scratch).to(device)
+    model = build_model(a.arch, pretrained=not a.scratch).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd)
     steps = a.epochs * (len(Xtr) // a.bs)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, a.lr, total_steps=steps, pct_start=0.1)
@@ -164,15 +183,20 @@ def overfit_one_batch(data_dir, a, device):
     set_seed(0)
     d = np.load(os.path.join(data_dir, "p00.npz"))
     X, Y = d["images"][:32], d["gaze"][:32].astype(np.float32)
-    model = build_m0().to(device); opt = torch.optim.Adam(model.parameters(), 1e-3)
+    model = build_model(a.arch, pretrained=not a.scratch).to(device); opt = torch.optim.Adam(model.parameters(), a.overfit_lr)
     x = to_input(X, a.size, device, False); y = torch.from_numpy(Y).to(device)
     # dropout off so the fit is deterministic; BatchNorm stays in training mode and we
     # measure the error in that same mode, so we judge exactly the function being fitted
-    model.classifier[2].p = 0.0
+    for mod in model.modules():
+        if isinstance(mod, nn.Dropout): mod.p = 0.0
     model.train(); log = []
-    for step in range(1, 301):
+    # L1 has a constant-size gradient, so with a fixed lr Adam keeps bouncing around the
+    # minimum; --overfit-cosine lets the lr decay to 0 so the fit can settle (needed for ResNet-18)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, a.overfit_steps) if a.overfit_cosine else None
+    for step in range(1, a.overfit_steps + 1):
         loss = F.l1_loss(model(x), y)
         opt.zero_grad(); loss.backward(); opt.step()
+        if sched: sched.step()
         if step % 25 == 0 or step == 1:
             with torch.no_grad(): err = angular_error_deg(model(x).cpu(), torch.from_numpy(Y)).mean().item()
             log.append((step, loss.item(), err))
@@ -188,7 +212,8 @@ def summary(out):
     R = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(out, "seed*", "fold*.json")))]
     if not R: print("no results yet"); return
     seeds = sorted({r["seed"] for r in R})
-    lines = ["# M0 leave-one-person-out results", "",
+    name = os.path.basename(os.path.normpath(out))
+    lines = [f"# {name} leave-one-person-out results", "",
              "| test person | " + " | ".join(f"seed {s}" for s in seeds) + " | mean-predictor |",
              "|---|" + "---|" * (len(seeds) + 1)]
     by = {(r["seed"], r["test_person"]): r for r in R}
@@ -204,11 +229,11 @@ def summary(out):
     ref_all = np.mean([r["mean_predictor_err"] for r in R if r["seed"] == seeds[0]])
     complete = [s for s in seeds if sum(r["seed"] == s for r in R) == 15]
     full = [np.mean([r["test_err"] for r in R if r["seed"] == s]) for s in complete]
-    lines.append(f"\n**M0 mean angular error over 15 people: "
+    lines.append(f"\n**{name} mean angular error over 15 people: "
                  + (f"{np.mean(full):.2f} +- {np.std(full):.2f} deg ({len(full)} seeds)**" if full
                     else "incomplete (not all 15 folds done) - preliminary**"))
     lines.append(f"Mean-predictor reference: {ref_all:.2f} deg")
-    open(os.path.join(out, "m0_results.md"), "w").write("\n".join(lines) + "\n")
+    open(os.path.join(out, f"{name}_results.md"), "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
 
     # loss curves averaged over folds, one line per seed
@@ -222,27 +247,32 @@ def summary(out):
         ax[1].plot(ep, np.mean([[h[i]["val_err"] for i in range(n)] for h in H], 0), label=f"seed {s}")
     ax[0].set(xlabel="epoch", ylabel="L1 loss (rad)", title="Train vs validation loss"); ax[0].legend(fontsize=7)
     ax[1].set(xlabel="epoch", ylabel="angular error (deg)", title="Validation error"); ax[1].legend(fontsize=7)
-    plt.tight_layout(); plt.savefig(os.path.join(out, "m0_loss_curves.png"), dpi=150)
-    print("wrote m0_results.md and m0_loss_curves.png")
+    plt.tight_layout(); plt.savefig(os.path.join(out, f"{name}_loss_curves.png"), dpi=150)
+    print(f"wrote {name}_results.md and {name}_loss_curves.png")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["profile", "overfit", "lopo", "summary"], required=True)
     ap.add_argument("--data"); ap.add_argument("--out", default="results/m0")
+    ap.add_argument("--arch", choices=["mnv3s", "resnet18"], default="mnv3s",
+                    help="mnv3s = M0 baseline, resnet18 = M1 strong reference")
     ap.add_argument("--size", type=int, default=112, help="input size (112 or 96)")
     ap.add_argument("--epochs", type=int, default=10); ap.add_argument("--bs", type=int, default=128)
     ap.add_argument("--lr", type=float, default=1e-3); ap.add_argument("--wd", type=float, default=1e-4)
     ap.add_argument("--seeds", type=int, nargs="*", default=[0])
     ap.add_argument("--folds", type=int, nargs="*", default=list(range(15)))
     ap.add_argument("--scratch", action="store_true", help="no ImageNet weights (ablation)")
+    ap.add_argument("--overfit-lr", type=float, default=1e-3, help="overfit test lr (use 1e-4 for resnet18)")
+    ap.add_argument("--overfit-steps", type=int, default=300)
+    ap.add_argument("--overfit-cosine", action="store_true", help="decay the overfit-test lr to 0 (cosine)")
     ap.add_argument("--save-ckpt", action="store_true", help="save best weights per fold (~6 MB each)")
     a = ap.parse_args()
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("device:", dev)
     if a.mode == "profile":
         os.makedirs(a.out, exist_ok=True)
-        json.dump(profile(a.size), open(os.path.join(a.out, f"m0_profile_{a.size}.json"), "w"), indent=1)
+        json.dump(profile(a.size, a.arch), open(os.path.join(a.out, f"{a.arch}_profile_{a.size}.json"), "w"), indent=1)
     elif a.mode == "overfit":
         os.makedirs(a.out, exist_ok=True)
         json.dump(overfit_one_batch(a.data, a, dev), open(os.path.join(a.out, "overfit_test.json"), "w"))
