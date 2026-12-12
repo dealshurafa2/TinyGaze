@@ -9,3 +9,6 @@
 .env
 __pycache__/
 .ipynb_checkpoints/
+
+# the website ships the small M2 model so the live demo works
+!docs/models/*.onnx

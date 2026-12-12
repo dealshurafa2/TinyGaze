@@ -9,6 +9,13 @@ TinyGaze is a tiny deep learning model that lets users control a computer hands-
 
 ![M0 architecture](figures/m0_architecture.png)
 
+## 🔴 Live demo
+
+**Website and in-browser demo: https://dealshurafa2.github.io/tinygaze/**
+
+Open it on a laptop, press *Start camera*, calibrate with 9 dots, and compare the gaze before and after personalization.
+The INT8 model (1.6 MB) runs locally with ONNX Runtime Web; no video leaves your device. Source: [`docs/`](docs/).
+
 ## Research question
 
 > Can a tiny, compressed gaze model still personalize to a new person from a few calibration samples, and how much does personalization actually help?

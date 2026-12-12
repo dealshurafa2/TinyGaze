@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinyGaze · Tiny webcam gaze tracking that learns you in 9 looks</title>
+<meta name="description" content="TinyGaze: a 1.65 MB INT8 gaze estimation model that personalizes to a new user from 9 calibration points and runs live in your browser. CS4085 Deep Learning, Effat University.">
+<link rel="icon" href="assets/tinygaze_logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="brand" href="#top"><span class="eye" aria-hidden="true"></span>TinyGaze</a>
+  <nav>
+    <a href="#how">How it works</a>
+    <a href="#demo">Live demo</a>
+    <a href="#results">Results</a>
+    <a href="#video">Video</a>
+    <a href="#team">Team</a>
+    <a class="gh" href="https://github.com/dealshurafa2/tinygaze" target="_blank" rel="noopener">GitHub ↗</a>
+  </nav>
+</header>
+
+<main id="top">
+<!-- ================================================================== HERO -->
+<section class="hero">
+  <p class="kicker">CS4085 Deep Learning · Effat University · Tiny Deep Learning Models</p>
+  <h1>Gaze tracking in <span class="grad">1.65&nbsp;MB</span><br>that learns <span class="grad">your</span> eyes in 9&nbsp;looks.</h1>
+  <p class="lead">TinyGaze estimates where you are looking from a plain laptop webcam. The network is compressed to INT8 and adapts to each new person from nine calibration dots, so it can run in real time right here in your browser. The goal is hands-free pointing for people who cannot use a mouse.</p>
+  <div class="cta">
+    <a class="btn primary" href="#demo">Try it live →</a>
+    <a class="btn ghost" href="https://github.com/dealshurafa2/tinygaze" target="_blank" rel="noopener">View the code</a>
+  </div>
+  <p class="privacy-pill">🔒 Runs 100% on your device. No video is uploaded or stored.</p>
+
+  <div class="stats">
+    <div class="stat"><b>5.44°</b><span>error on unseen people after 9-point calibration</span></div>
+    <div class="stat"><b>17%</b><span>lower error than the M0 baseline (6.56°)</span></div>
+    <div class="stat"><b>27×</b><span>smaller than the ResNet-18 reference</span></div>
+    <div class="stat"><b>13.5×</b><span>faster than ResNet-18 (1.22 ms on one CPU core)</span></div>
+  </div>
+</section>
+
+<!-- ================================================================== PROBLEM -->
+<section class="section" id="why">
+  <div class="two">
+    <div>
+      <p class="kicker">The problem</p>
+      <h2>Eye tracking is expensive. Webcams are everywhere.</h2>
+      <p>Dedicated eye trackers cost hundreds of dollars, while almost every laptop already has a camera. Deep learning can estimate gaze from a webcam image, but strong models are large and slow, and they make different errors for different people, because every face and eye is a little different.</p>
+      <p><b>Our research question:</b> can a tiny, compressed gaze model still personalize to a new person from a few calibration samples, and how much does personalization actually help?</p>
+    </div>
+    <div class="card hyp">
+      <h3>Hypotheses</h3>
+      <p><span class="tag ok">H1 supported</span> With 9 calibration samples, the model lowers M0’s error on unseen people by at least 15%. <em>Result: 6.56° → 5.44°, 17% lower.</em></p>
+      <p><span class="tag ok">H2 supported</span> M2 is at least 3× smaller and 2× faster than the strong reference M1 and keeps at least 80% of the FP32 personalization gain. <em>Result: 27.1× smaller, 13.5× faster, keeps 94% of the gain.</em></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== HOW -->
+<section class="section" id="how">
+  <p class="kicker">How it works</p>
+  <h2>Three models, one question</h2>
+  <div class="models">
+    <div class="card model"><span class="badge">M0</span><h3>Tiny baseline</h3><p>MobileNetV3-Small (ImageNet-pretrained) maps a normalized 112×112 face to gaze pitch and yaw. 1.52 M parameters, 16 M MACs.</p></div>
+    <div class="card model"><span class="badge alt">M1</span><h3>Strong reference</h3><p>ResNet-18, the same task with 7× more parameters and 30× more compute (485 M MACs, 44.7 MB).</p></div>
+    <div class="card model star"><span class="badge star">M2 · ours</span><h3>Tiny + personal</h3><p>M0’s backbone quantized to INT8 (1.65 MB), plus a small FP32 head that is re-fitted on the device from k = 9 calibration dots with closed-form ridge regression. No gradient steps.</p></div>
+  </div>
+
+  <ol class="steps">
+    <li><b>Find the face.</b> Facial landmarks give the eye and mouth corners.</li>
+    <li><b>Normalize.</b> A virtual camera looks straight at the face from 60 cm and removes head roll (Zhang, Sugano &amp; Bulling 2018), so the network always sees a canonical face.</li>
+    <li><b>Predict.</b> The INT8 backbone turns the face into a 1024-d feature; the head maps it to gaze angles.</li>
+    <li><b>Personalize.</b> Nine looks at known dots give nine (feature, true angle) pairs; the head learns your personal correction in milliseconds.</li>
+  </ol>
+  <figure class="figure wide"><img src="assets/m2_architecture.png" alt="M2 architecture: normalized face, INT8 MobileNetV3-Small backbone, personalized FP32 head" loading="lazy"><figcaption>M2 architecture: the INT8 backbone never changes; only the small head is personalized on the device.</figcaption></figure>
+  <figure class="figure"><img src="assets/normalization_examples.png" alt="Examples of normalized face crops from MPIIFaceGaze" loading="lazy"><figcaption>Normalized MPIIFaceGaze faces with gaze arrows: this is what the network is trained on.</figcaption></figure>
+</section>
+
+<!-- ================================================================== DEMO -->
+<section class="section demo" id="demo">
+  <p class="kicker">Live demo</p>
+  <h2>Try TinyGaze on yourself</h2>
+  <div class="two">
+    <div>
+      <ol class="howto">
+        <li>Press <b>Start camera</b> and allow webcam access. The demo opens full screen.</li>
+        <li>Look around: the <span class="dot o"></span> orange dot is the model <b>before calibration</b>.</li>
+        <li>Press <b>Calibrate</b> and follow 9 yellow dots with your eyes (about 15 seconds).</li>
+        <li>The <span class="dot c"></span> cyan dot is <b>M2 after calibration</b>. Switch between <i>Before</i>, <i>After</i> and <i>Both</i>.</li>
+        <li>Press <b>Test accuracy</b> to measure the error on 5 new dots, before vs after.</li>
+        <li>Bonus: look at a tile and do a long blink to “click” it.</li>
+      </ol>
+      <label class="field">Your screen size
+        <select id="screen-size">
+          <option value="13.3">13.3″ laptop</option>
+          <option value="14" selected>14″ laptop</option>
+          <option value="15.6">15.6″ laptop</option>
+          <option value="17.3">17.3″ laptop</option>
+          <option value="21.5">21.5″ monitor</option>
+          <option value="24">24″ monitor</option>
+          <option value="27">27″ monitor</option>
+        </select>
+      </label>
+      <button id="start-btn" class="btn primary big">Start camera</button>
+      <p id="demo-status" class="demo-status">Works best in Chrome or Edge on a laptop with the webcam above the screen.</p>
+    </div>
+    <div class="card note">
+      <h3>🔒 Privacy</h3>
+      <p>All processing happens inside this browser tab: face landmarks (MediaPipe) and our model (ONNX Runtime Web) run locally on your CPU. No image or video is ever sent to a server or saved. Closing the demo turns the camera off.</p>
+      <h3>Honest expectations</h3>
+      <p>Our paper numbers (6.6° → 5.4°) come from MPIIFaceGaze, where every camera is calibrated and the 3D head pose is known. In the browser we have to <em>estimate</em> the camera and head geometry from landmarks, and the screen size is a guess, so the live error is larger and the dot will wobble. That is why the demo also lights up a 3×3 screen region, which stays reliable, and why calibration helps so much here: it absorbs part of this person- and setup-specific error, which is exactly the idea behind M2.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== RESULTS -->
+<section class="section" id="results">
+  <p class="kicker">Results</p>
+  <h2>Leave-one-person-out on 15 people, 3 seeds</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Model</th><th>Error, no calibration</th><th>Error, k = 9</th><th>Params</th><th>Size</th><th>CPU latency</th></tr></thead>
+    <tbody>
+      <tr><td>M0 · MobileNetV3-Small FP32</td><td>6.56 ± 0.08°</td><td>5.37 ± 0.05°</td><td>1.52 M</td><td>6.08 MB</td><td>1.08 ms</td></tr>
+      <tr><td>M1 · ResNet-18 FP32</td><td>5.78 ± 0.30°</td><td>3.94 ± 0.06°</td><td>11.18 M</td><td>44.70 MB</td><td>16.45 ms</td></tr>
+      <tr class="hl"><td>M2 · ours, INT8 + personal head</td><td>6.64 ± 0.15°</td><td><b>5.44 ± 0.05°</b></td><td>1.52 M</td><td><b>1.65 MB</b></td><td><b>1.22 ms</b></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="small">Angular error in degrees (lower is better), mean ± std over seeds of the 15-person mean. k = 9 calibration images per new person, mean of 20 random draws. Latency: ONNX Runtime, batch 1, one CPU thread, median of 500 runs.</p>
+  <div class="figs">
+    <figure class="figure"><img src="assets/fig_error_vs_k.png" alt="Error versus number of calibration samples k" loading="lazy"><figcaption>More calibration dots, lower error. Most of the gain comes from the first 3 to 5.</figcaption></figure>
+    <figure class="figure"><img src="assets/fig_accuracy_vs_latency.png" alt="Accuracy versus latency for M0, M1 and M2" loading="lazy"><figcaption>Accuracy vs latency: M2 sits close to M1’s accuracy at a fraction of the cost.</figcaption></figure>
+    <figure class="figure"><img src="assets/fig_per_person.png" alt="Per-person error before and after personalization" loading="lazy"><figcaption>Per person: the people with the largest errors (p03, p14) gain the most from calibration.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ================================================================== VIDEO -->
+<section class="section" id="video">
+  <p class="kicker">Video</p>
+  <h2>Demo video</h2>
+  <div class="video-ph" id="video-slot">
+    <!-- Replace this div's contents with the YouTube embed, e.g.
+         <iframe src="https://www.youtube.com/embed/VIDEO_ID" title="TinyGaze demo" allowfullscreen></iframe> -->
+    <span>▶ Video coming soon</span>
+  </div>
+</section>
+
+<!-- ================================================================== TEAM -->
+<section class="section" id="team">
+  <p class="kicker">Team</p>
+  <h2>Who built it</h2>
+  <div class="team">
+    <div class="card person"><div class="avatar">DA</div><h3>Danya Alshurafa</h3><p>Student, Computer Science</p></div>
+    <div class="card person"><div class="avatar">SM</div><h3>Sedra Masalha</h3><p>Student, Computer Science</p></div>
+    <div class="card person"><div class="avatar alt">NM</div><h3>Dr. Naila Marir</h3><p>Supervisor</p></div>
+  </div>
+  <p class="small center">CS4085 Deep Learning, Fall 2026, Effat University, Jeddah.</p>
+</section>
+
+<!-- ================================================================== REFERENCES -->
+<section class="section refs" id="refs">
+  <p class="kicker">Data &amp; references</p>
+  <h2>Dataset and citations</h2>
+  <p>We train and evaluate on <b>MPIIFaceGaze</b> (15 participants, 37,667 laptop-webcam images, CC BY-NC-SA 4.0). Please cite both:</p>
+  <ul>
+    <li>A. Bulling. <i>MPIIFaceGaze</i>. DaRUS, V1, 2023. <a href="https://doi.org/10.18419/DARUS-3240" target="_blank" rel="noopener">doi:10.18419/DARUS-3240</a></li>
+    <li>X. Zhang, Y. Sugano, M. Fritz, A. Bulling. “It’s Written All Over Your Face: Full-Face Appearance-Based Gaze Estimation.” <i>CVPR Workshops (CVPRW)</i>, 2017.</li>
+  </ul>
+  <p>Also used:</p>
+  <ul>
+    <li>X. Zhang, Y. Sugano, A. Bulling. “Revisiting Data Normalization for Appearance-Based Gaze Estimation.” <i>ETRA</i>, 2018.</li>
+    <li>A. Howard et al. “Searching for MobileNetV3.” <i>ICCV</i>, 2019.</li>
+    <li>K. He et al. “Deep Residual Learning for Image Recognition.” <i>CVPR</i>, 2016.</li>
+    <li>Google MediaPipe Face Landmarker (face landmarks in the live demo) and Microsoft ONNX Runtime Web (in-browser inference).</li>
+  </ul>
+</section>
+</main>
+
+<footer class="footer">
+  <span>TinyGaze · CS4085 Deep Learning · Effat University</span>
+  <a href="https://github.com/dealshurafa2/tinygaze" target="_blank" rel="noopener">github.com/dealshurafa2/tinygaze</a>
+</footer>
+
+<!-- ================================================================== FULL-SCREEN STAGE -->
+<div id="stage" hidden>
+  <div class="grid" aria-hidden="true">
+    <div class="tile"><b></b></div><div class="tile"><b></b></div><div class="tile"><b></b></div>
+    <div class="tile"><b></b></div><div class="tile"><b></b></div><div class="tile"><b></b></div>
+    <div class="tile"><b></b></div><div class="tile"><b></b></div><div class="tile"><b></b></div>
+  </div>
+  <canvas id="overlay"></canvas>
+  <div class="hud">
+    <div class="hud-row">
+      <div class="seg">
+        <button data-mode="before" class="active">Before</button>
+        <button data-mode="after" disabled>After (M2)</button>
+        <button data-mode="both" disabled>Both</button>
+      </div>
+      <button id="btn-calib" class="btn primary sm">Calibrate (9 dots)</button>
+      <button id="btn-test" class="btn ghost sm">Test accuracy</button>
+      <button id="btn-exit" class="btn ghost sm">Exit</button>
+    </div>
+    <p id="hud-msg"></p>
+    <p id="hud-stats" class="mono"></p>
+    <p class="mono tiny">🔒 on-device only · nothing is uploaded</p>
+  </div>
+  <div class="previews">
+    <canvas id="pv" width="192" height="108" title="Your camera (mirrored)"></canvas>
+    <canvas id="crop" width="112" height="112" title="What the model sees: normalized 112×112 face"></canvas>
+    <span>camera · model input</span>
+  </div>
+  <video id="cam" playsinline muted></video>
+</div>
+
+<script type="module" src="js/demo.js"></script>
+</body>
+</html>
