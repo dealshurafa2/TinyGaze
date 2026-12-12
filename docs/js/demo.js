@@ -144,7 +144,7 @@ async function step() {
   const pv = $("#pv").getContext("2d");
   pv.save(); pv.scale(-1, 1); pv.drawImage(video, -pv.canvas.width, 0, pv.canvas.width, pv.canvas.height); pv.restore();
   if (!res.faceLandmarks?.length) {
-    state.last = null; draw(); hud(state.calib ? "Face lost, keep your head in view." : "No face found. Sit about an arm’s length from the screen with your face lit.");
+    state.last = null; draw(); hud(state.calib ? "Face lost. Keep your head in view." : "No face found. Sit about an arm’s length from the screen with your face lit.");
     return;
   }
   const lms = res.faceLandmarks[0];
@@ -288,7 +288,7 @@ function finishTask(task) {
   } else {
     state.test = null;
     const all = task.samples.flat();
-    if (all.length < 10) { hud("Test failed: face not visible. Try again."); return; }
+    if (all.length < 10) { hud("Test failed: your face was not visible. Try again."); return; }
     const err = (k) => all.reduce((s, x) => s + angularErrorDeg(k === "before" ? x.base : applyPersonalHead(state.personal, x.feat, x.base), x.label), 0) / all.length;
     const px = (k) => all.reduce((s, x) => {
       const py = k === "before" ? x.base : applyPersonalHead(state.personal, x.feat, x.base);
@@ -371,7 +371,7 @@ function select(i) {
     const text = t.say[state.lang] || t.say.en;
     if (t.urgent) beep();
     const ok = speak(text, state.lang, t.urgent ? 2 : 1);
-    if (!ok) hud(`No ${state.lang === "ar" ? "Arabic" : ""} voice installed on this computer, showing the phrase instead: “${text}”`);
+    if (!ok) hud(`No ${state.lang === "ar" ? "Arabic " : ""}voice is installed on this computer, so the phrase is shown instead: “${text}”`);
     else hud(`Speaking: “${text}”`);
     flash(i, t.urgent ? "alarm" : "clicked"); return;
   }

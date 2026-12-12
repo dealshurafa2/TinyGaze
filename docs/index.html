@@ -31,7 +31,7 @@
 <section class="hero">
   <p class="kicker">CS4085 Deep Learning · Effat University · Tiny Deep Learning Models</p>
   <h1>A gaze tracker that learns<br><span class="grad">your</span> eyes in 9&nbsp;dots.</h1>
-  <p class="lead">TinyGaze estimates where you are looking from a plain laptop webcam. The network is compressed to INT8 and adapts to each new person from nine calibration dots, so it can run in real time right here in your browser. The goal is hands-free pointing for people who cannot use a mouse.</p>
+  <p class="lead">TinyGaze estimates where you are looking from a plain laptop webcam. The network is compressed to INT8 so it runs in real time right here in your browser, and it adapts to each new person from nine calibration dots. The goal is hands-free pointing for people who cannot use a mouse.</p>
   <div class="cta">
     <a class="btn primary" href="#demo">Try it live →</a>
     <a class="btn ghost" href="#use">Talk with your eyes</a>
@@ -88,7 +88,7 @@
 <section class="section" id="use">
   <p class="kicker">Why it matters</p>
   <h2>Point, click and speak with your eyes</h2>
-  <p class="lead-left">People with ALS, spinal cord injuries, stroke or cerebral palsy often keep control of their eyes after they lose control of their hands and voice. TinyGaze turns any laptop into a simple communication aid. No eye-tracker hardware, no installation, no internet connection to a server.</p>
+  <p class="lead-left">People with ALS, spinal cord injuries, stroke or cerebral palsy often keep control of their eyes after they lose control of their hands and voice. TinyGaze turns any laptop into a simple communication aid. No eye-tracker hardware, no installation, and the camera image never leaves the laptop.</p>
   <div class="models">
     <div class="card model"><span class="badge star">SPEAK</span><h3>Talk board</h3><p>Nine big buttons with everyday phrases: yes, no, I need help, I’m thirsty, I’m in pain… Look and blink, and the computer speaks it aloud in English or Arabic. “I need help” also plays an alert sound.</p><button class="btn ghost sm start try" data-start="talk">Try the Talk board →</button></div>
     <div class="card model"><span class="badge star">TYPE</span><h3>Gaze keyboard</h3><p>Two looks per letter: first a group (A–E, F–J, …), then the letter. Big targets suit the accuracy a webcam can give, and “Speak” reads the sentence.</p><button class="btn ghost sm start try" data-start="keys">Try the Keyboard →</button></div>
@@ -133,7 +133,7 @@
       <h3>Privacy</h3>
       <p>All processing happens inside this browser tab: face landmarks (MediaPipe) and our model (ONNX Runtime Web) run locally on your CPU. No image or video is ever sent to a server or saved. Spoken phrases use your computer’s own text-to-speech voices. Closing the demo turns the camera off.</p>
       <h3>Honest expectations</h3>
-      <p>Our paper numbers (6.6° → 5.4°) come from MPIIFaceGaze, where every camera is calibrated and the 3D head pose is known. In the browser we have to <em>estimate</em> the camera and head geometry from landmarks, and the screen size is a guess, so the live error is larger and the dot will wobble. That is why the demo also lights up a 3×3 screen region, which stays reliable, and why calibration helps so much here: it absorbs part of this person- and setup-specific error, which is exactly the idea behind M2.</p>
+      <p>Our paper numbers (6.6° → 5.4°) come from MPIIFaceGaze, where every camera is calibrated and the 3D head pose is known. In the browser we have to <em>estimate</em> the camera and head geometry from landmarks, and the screen size is a guess, so the live error is larger and the dot will wobble. That is why the demo also lights up a 3×3 screen region, which is much easier to hit, and why calibration matters here: it absorbs part of this person- and setup-specific error, which is exactly the idea behind M2.</p>
     </div>
   </div>
 </section>
@@ -155,7 +155,7 @@
   <p class="small">Angular error in degrees (lower is better), mean ± std over seeds of the 15-person mean. k = 9 calibration images per new person, mean of 20 random draws. Latency: ONNX Runtime, batch 1, one CPU thread, median of 500 runs.</p>
   <div class="figs">
     <figure class="figure"><img src="assets/fig_error_vs_k.png" alt="Error versus number of calibration samples k" loading="lazy"><figcaption>More calibration dots, lower error. Most of the gain comes from the first 3 to 5.</figcaption></figure>
-    <figure class="figure"><img src="assets/fig_accuracy_vs_latency.png" alt="Accuracy versus latency for M0, M1 and M2" loading="lazy"><figcaption>Accuracy vs latency: M2 sits close to M1’s accuracy at a fraction of the cost.</figcaption></figure>
+    <figure class="figure"><img src="assets/fig_accuracy_vs_latency.png" alt="Accuracy versus latency for M0, M1 and M2" loading="lazy"><figcaption>Accuracy vs latency: after calibration, M2 beats the uncalibrated M1 (5.44° vs 5.78°) at a fraction of the cost.</figcaption></figure>
     <figure class="figure"><img src="assets/fig_per_person.png" alt="Per-person error before and after personalization" loading="lazy"><figcaption>Per person: the people with the largest errors (p03, p14) gain the most from calibration.</figcaption></figure>
   </div>
 </section>
@@ -167,7 +167,7 @@
   <div class="video-ph" id="video-slot">
     <!-- Replace this div's contents with the YouTube embed, e.g.
          <iframe src="https://www.youtube.com/embed/VIDEO_ID" title="TinyGaze demo" allowfullscreen></iframe> -->
-    <span>▶ Video coming soon</span>
+    <span>Video coming soon</span>
   </div>
 </section>
 
@@ -176,8 +176,8 @@
   <p class="kicker">Team</p>
   <h2>Who built it</h2>
   <div class="team">
-    <div class="card person"><div class="avatar">DA</div><h3>Danya Alshurafa</h3><p>Student, Computer Science</p></div>
-    <div class="card person"><div class="avatar">SM</div><h3>Sedra Masalha</h3><p>Student, Computer Science</p></div>
+    <div class="card person"><div class="avatar">DA</div><h3>Danya Alshurafa</h3><p>Co-author</p></div>
+    <div class="card person"><div class="avatar">SM</div><h3>Sedra Masalha</h3><p>Co-author</p></div>
   </div>
   <p class="small center">CS4085 Deep Learning, Fall 2026, Effat University, Jeddah.</p>
 </section>
@@ -238,7 +238,7 @@
         </div>
       </div>
       <p id="hud-msg"></p>
-      <p class="mono tiny"><span id="hud-stats"></span> · on-device only, nothing is uploaded</p>
+      <p class="mono tiny">On-device only, nothing is uploaded. <span id="hud-stats"></span></p>
     </div>
     <div class="previews">
       <canvas id="pv" width="160" height="90" title="Your camera (mirrored)"></canvas>
