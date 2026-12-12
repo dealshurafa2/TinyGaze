@@ -86,6 +86,9 @@ p { color: #c9d0ee; }
 .dot.o { background: var(--orange); } .dot.c { background: var(--cyan); }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); margin: 18px 0 10px; max-width: 260px; }
 select { background: var(--bg2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: 500 14px Inter, sans-serif; }
+.start-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.start-row .btn.big { margin-top: 0; }
+.try { margin-top: 14px; }
 .demo-status { font-size: 14px; color: var(--muted); min-height: 1.5em; }
 .demo-status[data-kind="error"] { color: #ff8b8b; }
 .demo-status[data-kind="ok"] { color: var(--ok); }

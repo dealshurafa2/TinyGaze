@@ -34,6 +34,7 @@
   <p class="lead">TinyGaze estimates where you are looking from a plain laptop webcam. The network is compressed to INT8 and adapts to each new person from nine calibration dots, so it can run in real time right here in your browser. The goal is hands-free pointing for people who cannot use a mouse.</p>
   <div class="cta">
     <a class="btn primary" href="#demo">Try it live →</a>
+    <a class="btn ghost" href="#use">💬 Talk with your eyes</a>
     <a class="btn ghost" href="https://github.com/dealshurafa2/tinygaze" target="_blank" rel="noopener">View the code</a>
   </div>
   <p class="privacy-pill">🔒 Runs 100% on your device. No video is uploaded or stored.</p>
@@ -89,8 +90,8 @@
   <h2>Point, click and speak with your eyes</h2>
   <p class="lead-left">People with ALS, spinal cord injuries, stroke or cerebral palsy often keep control of their eyes after they lose control of their hands and voice. TinyGaze turns any laptop into a simple communication aid. No eye-tracker hardware, no installation, no internet connection to a server.</p>
   <div class="models">
-    <div class="card model"><span class="badge star">💬</span><h3>Talk board</h3><p>Nine big buttons with everyday phrases: yes, no, I need help, I’m thirsty, I’m in pain… Look and blink, and the computer speaks it aloud in English or Arabic. “I need help” also plays an alert sound.</p></div>
-    <div class="card model"><span class="badge star">⌨️</span><h3>Gaze keyboard</h3><p>Two looks per letter: first a group (A–E, F–J, …), then the letter. Big targets suit the accuracy a webcam can give, and “Speak” reads the sentence.</p></div>
+    <div class="card model"><span class="badge star">💬</span><h3>Talk board</h3><p>Nine big buttons with everyday phrases: yes, no, I need help, I’m thirsty, I’m in pain… Look and blink, and the computer speaks it aloud in English or Arabic. “I need help” also plays an alert sound.</p><button class="btn ghost sm start try" data-start="talk">Try the Talk board →</button></div>
+    <div class="card model"><span class="badge star">⌨️</span><h3>Gaze keyboard</h3><p>Two looks per letter: first a group (A–E, F–J, …), then the letter. Big targets suit the accuracy a webcam can give, and “Speak” reads the sentence.</p><button class="btn ghost sm start try" data-start="keys">Try the Keyboard →</button></div>
     <div class="card model"><span class="badge star">😑</span><h3>Blink or dwell to click</h3><p>Select with a deliberate long blink (natural short blinks are ignored), or by keeping your gaze on a button for 1.5 seconds. A progress bar shows the countdown.</p></div>
   </div>
 </section>
@@ -102,7 +103,7 @@
   <div class="two">
     <div>
       <ol class="howto">
-        <li>Press <b>Start camera</b> and allow webcam access. The demo opens full screen.</li>
+        <li>Press one of the buttons below and allow webcam access. The demo opens full screen, and you can switch between <b>Gaze dots</b>, <b>Talk board</b> and <b>Keyboard</b> at the top.</li>
         <li>Look around: the <span class="dot o"></span> orange dot is the model <b>before calibration</b>.</li>
         <li>Press <b>Calibrate</b> and follow 9 yellow dots with your eyes (about 15 seconds).</li>
         <li>The <span class="dot c"></span> cyan dot is <b>M2 after calibration</b>. Switch between <i>Before</i>, <i>After</i> and <i>Both</i>.</li>
@@ -121,7 +122,11 @@
           <option value="27">27″ monitor</option>
         </select>
       </label>
-      <button id="start-btn" class="btn primary big">Start camera</button>
+      <div class="start-row">
+        <button id="start-btn" class="btn primary big start" data-start="dots">👁️ Start gaze demo</button>
+        <button class="btn primary big start" data-start="talk">💬 Open Talk board</button>
+        <button class="btn primary big start" data-start="keys">⌨️ Open Keyboard</button>
+      </div>
       <p id="demo-status" class="demo-status">Works best in Chrome or Edge on a laptop with the webcam above the screen.</p>
     </div>
     <div class="card note">

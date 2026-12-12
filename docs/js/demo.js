@@ -67,18 +67,19 @@ async function startCamera() {
   frameCtx = frameCanvas.getContext("2d", { willReadFrequently: true });
 }
 
-export async function start() {
-  $("#start-btn").disabled = true;
+export async function start(app = "dots") {
+  document.querySelectorAll(".start").forEach((b) => (b.disabled = true));
   try {
     if (!session) await loadAll();
     await startCamera();
   } catch (e) {
     console.error(e);
     status(`Could not start: ${e.message || e}. You can still read about the model below.`, "error");
-    $("#start-btn").disabled = false; return;
+    document.querySelectorAll(".start").forEach((b) => (b.disabled = false)); return;
   }
   status("Running. Everything stays on this device.", "ok");
   openStage();
+  if (app !== "dots") setApp(app);
 }
 
 // ------------------------------------------------------------------ stage
@@ -98,7 +99,7 @@ function closeStage() {
   $("#stage").hidden = true; document.body.classList.remove("staged");
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   video?.srcObject?.getTracks().forEach((t) => t.stop());
-  $("#start-btn").disabled = false;
+  document.querySelectorAll(".start").forEach((b) => (b.disabled = false));
   status("Camera stopped.");
 }
 function resize() {
@@ -396,7 +397,7 @@ function setApp(app) {
 
 // ------------------------------------------------------------------ wiring
 export function init() {
-  $("#start-btn").addEventListener("click", start);
+  document.querySelectorAll(".start").forEach((b) => b.addEventListener("click", () => start(b.dataset.start || "dots")));
   $("#btn-exit").addEventListener("click", closeStage);
   $("#btn-calib").addEventListener("click", () => startTask("calib"));
   $("#btn-test").addEventListener("click", () => startTask("test"));
