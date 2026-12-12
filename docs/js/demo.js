@@ -220,9 +220,7 @@ function draw() {
   for (const k of show) {
     const q = state.smooth[k]; if (!q) continue;
     const x = Math.min(innerWidth - 10, Math.max(10, q[0])), y = Math.min(innerHeight - 10, Math.max(10, q[1]));
-    const g = octx.createRadialGradient(x, y, 0, x, y, 46);
-    g.addColorStop(0, COLORS[k] + "cc"); g.addColorStop(1, COLORS[k] + "00");
-    octx.fillStyle = g; octx.beginPath(); octx.arc(x, y, 46, 0, 2 * Math.PI); octx.fill();
+    octx.strokeStyle = COLORS[k] + "88"; octx.lineWidth = 3; octx.beginPath(); octx.arc(x, y, 28, 0, 2 * Math.PI); octx.stroke();
     octx.fillStyle = COLORS[k]; octx.beginPath(); octx.arc(x, y, 9, 0, 2 * Math.PI); octx.fill();
     if (state.app !== "dots") continue;
     octx.font = "600 13px Inter, system-ui, sans-serif"; octx.fillStyle = "#e8ecff";

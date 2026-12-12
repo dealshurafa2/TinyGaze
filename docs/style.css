@@ -1,16 +1,13 @@
 :root {
   --bg: #07080f; --bg2: #0d1020; --card: rgba(255,255,255,0.04); --line: rgba(255,255,255,0.09);
   --text: #e8ecff; --muted: #9aa3c7; --cyan: #38e1ff; --violet: #8b5cf6; --orange: #ff7a59; --ok: #34d399;
-  --grad: linear-gradient(90deg, #38e1ff, #8b5cf6);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 Inter, system-ui, -apple-system, Segoe UI, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: var(--cyan); text-decoration: none; }
 a:hover { text-decoration: underline; }
-.bg-glow { position: fixed; inset: -20vh -10vw auto; height: 90vh; pointer-events: none; z-index: -1;
-  background: radial-gradient(40vw 40vh at 25% 30%, rgba(56,225,255,0.14), transparent 70%),
-              radial-gradient(40vw 45vh at 75% 20%, rgba(139,92,246,0.18), transparent 70%); }
+.bg-glow { display: none; }
 
 /* nav */
 .nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
@@ -33,7 +30,7 @@ h1 { font-size: clamp(34px, 5.6vw, 64px); line-height: 1.08; letter-spacing: -0.
 h2 { font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -0.025em; line-height: 1.15; margin: 0 0 22px; }
 h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: -0.01em; }
 p { color: #c9d0ee; }
-.grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.grad { color: var(--cyan); }
 .two { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: start; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
 .small { font-size: 13px; color: var(--muted); }
@@ -47,8 +44,8 @@ p { color: #c9d0ee; }
 .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
 .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 12px; padding: 12px 22px; font: 600 15px Inter, sans-serif; cursor: pointer; border: 1px solid var(--line); color: var(--text); background: transparent; transition: transform .15s, box-shadow .15s, background .15s; }
 .btn:hover { text-decoration: none; transform: translateY(-1px); }
-.btn.primary { background: var(--grad); color: #050713; border: 0; box-shadow: 0 8px 30px rgba(56,225,255,.25); }
-.btn.primary:hover { box-shadow: 0 10px 38px rgba(139,92,246,.4); }
+.btn.primary { background: var(--cyan); color: #050713; border: 0; }
+.btn.primary:hover { background: #6be9ff; }
 .btn.ghost:hover { background: rgba(255,255,255,.06); }
 .btn.big { padding: 15px 30px; font-size: 16px; margin-top: 8px; }
 .btn.sm { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
@@ -56,7 +53,7 @@ p { color: #c9d0ee; }
 .privacy-pill { display: inline-block; margin: 26px 0 0; padding: 7px 16px; border-radius: 99px; font-size: 13px; color: var(--ok); background: rgba(52,211,153,.08); border: 1px solid rgba(52,211,153,.25); }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 56px; }
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 18px; text-align: left; }
-.stat b { display: block; font-size: 34px; letter-spacing: -0.03em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stat b { display: block; font-size: 34px; letter-spacing: -0.03em; color: var(--cyan); }
 .stat span { font-size: 13.5px; color: var(--muted); }
 
 /* hypotheses / models */
@@ -65,7 +62,7 @@ p { color: #c9d0ee; }
 .tag.ok { color: var(--ok); background: rgba(52,211,153,.12); }
 .models { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .model p { font-size: 15px; margin: 0; }
-.model.star { border-color: rgba(56,225,255,.45); box-shadow: 0 0 40px rgba(56,225,255,.08) inset; }
+.model.star { border-color: rgba(56,225,255,.45); }
 .badge { display: inline-block; font: 700 12px "JetBrains Mono", monospace; padding: 3px 10px; border-radius: 8px; background: rgba(255,122,89,.14); color: var(--orange); margin-bottom: 12px; }
 .badge.alt { background: rgba(154,163,199,.14); color: var(--muted); }
 .badge.star { background: rgba(56,225,255,.14); color: var(--cyan); }
@@ -109,8 +106,8 @@ tr.hl td:first-child { border-left: 3px solid var(--cyan); }
 .team { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .person { text-align: center; }
 .person p { margin: 0; color: var(--muted); font-size: 14px; }
-.avatar { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 14px; display: grid; place-items: center; font-weight: 800; font-size: 22px; background: var(--grad); color: #050713; }
-.avatar.alt { background: linear-gradient(135deg, #ff7a59, #8b5cf6); }
+.avatar { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 14px; display: grid; place-items: center; font-weight: 800; font-size: 22px; background: var(--cyan); color: #050713; }
+.avatar.alt { background: var(--violet); color: #fff; }
 .refs li { color: #c9d0ee; margin-bottom: 6px; font-size: 15px; }
 .footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 34px clamp(16px, 5vw, 64px); margin-top: 60px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 
@@ -151,7 +148,7 @@ body:not([data-app="dots"]) .tile { border-radius: 20px; background: rgba(255,25
 .tile.huge .lbl { font: 800 clamp(48px, 10vh, 110px) "JetBrains Mono", monospace; }
 .tile.empty { visibility: hidden; }
 .tile.urgent { background: rgba(255,90,90,.10) !important; border-color: rgba(255,90,90,.45) !important; }
-.tile::after { content: ""; position: absolute; left: 0; bottom: 0; height: 6px; width: calc(var(--p, 0) * 100%); background: var(--grad); }
+.tile::after { content: ""; position: absolute; left: 0; bottom: 0; height: 6px; width: calc(var(--p, 0) * 100%); background: var(--cyan); }
 .tile.hot { background: rgba(56,225,255,.10) !important; box-shadow: inset 0 0 0 3px rgba(56,225,255,.55); }
 body.eyes-closed .tile.hot { box-shadow: inset 0 0 0 3px rgba(139,92,246,.9); }
 .tile.clicked { animation: flash .6s ease-out; }
