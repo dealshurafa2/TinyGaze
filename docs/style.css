@@ -165,3 +165,5 @@ body.tasking .topbar, body.tasking .textbar { opacity: .12; pointer-events: none
   .stats, .steps { grid-template-columns: 1fr 1fr; }
   .nav nav a:not(.gh) { display: none; }
 }
+
+body.nocam .previews { display: none; }

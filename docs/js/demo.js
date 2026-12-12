@@ -397,6 +397,10 @@ function setApp(app) {
 export function init() {
   document.querySelectorAll(".start").forEach((b) => b.addEventListener("click", () => start(b.dataset.start || "dots")));
   $("#btn-exit").addEventListener("click", closeStage);
+  // Hide the camera / face previews, e.g. for screen recordings (also via ?nocam=1 in the URL)
+  const setNoCam = (on) => { document.body.classList.toggle("nocam", on); $("#btn-cam").textContent = on ? "Show camera" : "Hide camera"; };
+  setNoCam(new URLSearchParams(location.search).has("nocam"));
+  $("#btn-cam").addEventListener("click", () => setNoCam(!document.body.classList.contains("nocam")));
   $("#btn-calib").addEventListener("click", () => startTask("calib"));
   $("#btn-test").addEventListener("click", () => startTask("test"));
   $("#screen-size").addEventListener("change", () => { if (overlay) resize(); });
