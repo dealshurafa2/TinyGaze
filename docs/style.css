@@ -7,7 +7,9 @@ html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 Inter, system-ui, -apple-system, Segoe UI, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: var(--cyan); text-decoration: none; }
 a:hover { text-decoration: underline; }
-.bg-glow { display: none; }
+.bg-glow { position: fixed; inset: -20vh -10vw auto; height: 90vh; pointer-events: none; z-index: -1;
+  background: radial-gradient(40vw 40vh at 25% 30%, rgba(56,225,255,0.14), transparent 70%),
+              radial-gradient(40vw 45vh at 75% 20%, rgba(139,92,246,0.18), transparent 70%); }
 
 /* nav */
 .nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
