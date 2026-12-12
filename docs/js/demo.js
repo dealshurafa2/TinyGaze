@@ -349,7 +349,7 @@ function renderTiles() {
     el.className = "tile" + (t.empty ? " empty" : "") + (t.urgent ? " urgent" : "") + (t.big ? " big" : "") + (t.huge ? " huge" : "");
     const lbl = t.label ? (t.label[state.lang] || t.label.en) : "";
     el.innerHTML = t.counter ? "<b></b>" : t.empty ? "" :
-      `<span class="ico">${t.icon || ""}</span><span class="lbl" dir="auto">${lbl}</span>`;
+      `<span class="lbl" dir="auto">${lbl}</span>`;
   });
   document.body.dataset.app = state.app;
   $("#typed").textContent = state.typed;
@@ -372,7 +372,7 @@ function select(i) {
     if (t.urgent) beep();
     const ok = speak(text, state.lang, t.urgent ? 2 : 1);
     if (!ok) hud(`No ${state.lang === "ar" ? "Arabic" : ""} voice installed on this computer, showing the phrase instead: “${text}”`);
-    else hud(`🔊 “${text}”`);
+    else hud(`Speaking: “${text}”`);
     flash(i, t.urgent ? "alarm" : "clicked"); return;
   }
   if (t.page != null) { state.page = t.page; renderTiles(); return; }
@@ -381,7 +381,7 @@ function select(i) {
   if (t.key != null) { state.typed += t.key; state.group = null; renderTiles(); flash(i); return; }
   if (t.del) { state.typed = state.typed.slice(0, -1); renderTiles(); flash(i); return; }
   if (t.clear) { state.typed = ""; state.group = null; renderTiles(); return; }
-  if (t.speak) { speak(state.typed.toLowerCase(), "en"); hud(`🔊 “${state.typed}”`); flash(i); }
+  if (t.speak) { speak(state.typed.toLowerCase(), "en"); hud(`Speaking: “${state.typed}”`); flash(i); }
 }
 function setApp(app) {
   state.app = app; state.page = 0; state.group = null; renderTiles();

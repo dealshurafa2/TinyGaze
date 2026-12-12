@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TinyGaze · Gaze tracking that learns your eyes in 9 dots</title>
+<title>TinyGaze · A gaze tracker that learns your eyes in 9 dots</title>
 <meta name="description" content="TinyGaze: a 1.65 MB INT8 gaze estimation model that personalizes to a new user from 9 calibration points and runs live in your browser. CS4085 Deep Learning, Effat University.">
 <link rel="icon" href="assets/tinygaze_logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,14 +30,14 @@
 <!-- ================================================================== HERO -->
 <section class="hero">
   <p class="kicker">CS4085 Deep Learning · Effat University · Tiny Deep Learning Models</p>
-  <h1>Gaze tracking that learns<br><span class="grad">your</span> eyes in 9&nbsp;dots.</h1>
+  <h1>A gaze tracker that learns<br><span class="grad">your</span> eyes in 9&nbsp;dots.</h1>
   <p class="lead">TinyGaze estimates where you are looking from a plain laptop webcam. The network is compressed to INT8 and adapts to each new person from nine calibration dots, so it can run in real time right here in your browser. The goal is hands-free pointing for people who cannot use a mouse.</p>
   <div class="cta">
     <a class="btn primary" href="#demo">Try it live →</a>
-    <a class="btn ghost" href="#use">💬 Talk with your eyes</a>
+    <a class="btn ghost" href="#use">Talk with your eyes</a>
     <a class="btn ghost" href="https://github.com/dealshurafa2/tinygaze" target="_blank" rel="noopener">View the code</a>
   </div>
-  <p class="privacy-pill">🔒 Runs 100% on your device. No video is uploaded or stored.</p>
+  <p class="privacy-pill">Runs 100% on your device. No video is uploaded or stored.</p>
 
   <div class="stats">
     <div class="stat"><b>5.44°</b><span>error on unseen people after 9-point calibration</span></div>
@@ -90,9 +90,9 @@
   <h2>Point, click and speak with your eyes</h2>
   <p class="lead-left">People with ALS, spinal cord injuries, stroke or cerebral palsy often keep control of their eyes after they lose control of their hands and voice. TinyGaze turns any laptop into a simple communication aid. No eye-tracker hardware, no installation, no internet connection to a server.</p>
   <div class="models">
-    <div class="card model"><span class="badge star">💬</span><h3>Talk board</h3><p>Nine big buttons with everyday phrases: yes, no, I need help, I’m thirsty, I’m in pain… Look and blink, and the computer speaks it aloud in English or Arabic. “I need help” also plays an alert sound.</p><button class="btn ghost sm start try" data-start="talk">Try the Talk board →</button></div>
-    <div class="card model"><span class="badge star">⌨️</span><h3>Gaze keyboard</h3><p>Two looks per letter: first a group (A–E, F–J, …), then the letter. Big targets suit the accuracy a webcam can give, and “Speak” reads the sentence.</p><button class="btn ghost sm start try" data-start="keys">Try the Keyboard →</button></div>
-    <div class="card model"><span class="badge star">😑</span><h3>Blink or dwell to click</h3><p>Select with a deliberate long blink (natural short blinks are ignored), or by keeping your gaze on a button for 1.5 seconds. A progress bar shows the countdown.</p></div>
+    <div class="card model"><span class="badge star">SPEAK</span><h3>Talk board</h3><p>Nine big buttons with everyday phrases: yes, no, I need help, I’m thirsty, I’m in pain… Look and blink, and the computer speaks it aloud in English or Arabic. “I need help” also plays an alert sound.</p><button class="btn ghost sm start try" data-start="talk">Try the Talk board →</button></div>
+    <div class="card model"><span class="badge star">TYPE</span><h3>Gaze keyboard</h3><p>Two looks per letter: first a group (A–E, F–J, …), then the letter. Big targets suit the accuracy a webcam can give, and “Speak” reads the sentence.</p><button class="btn ghost sm start try" data-start="keys">Try the Keyboard →</button></div>
+    <div class="card model"><span class="badge star">CLICK</span><h3>Blink or dwell to click</h3><p>Select with a deliberate long blink (natural short blinks are ignored), or by keeping your gaze on a button for 1.5 seconds. A progress bar shows the countdown.</p></div>
   </div>
 </section>
 
@@ -108,8 +108,8 @@
         <li>Press <b>Calibrate</b> and follow 9 yellow dots with your eyes (about 15 seconds).</li>
         <li>The <span class="dot c"></span> cyan dot is <b>M2 after calibration</b>. Switch between <i>Before</i>, <i>After</i> and <i>Both</i>.</li>
         <li>Press <b>Test accuracy</b> to measure the error on 5 new dots, before vs after.</li>
-        <li>Open the <b>💬 Talk board</b>: look at a big phrase button and close your eyes for half a second (or just keep looking for 1.5 s) and the computer says it out loud, in English or Arabic.</li>
-        <li>Or open the <b>⌨️ Keyboard</b>: pick a letter group, then the letter, and press <b>Speak</b> to say your sentence.</li>
+        <li>Open the <b>Talk board</b>: look at a big phrase button and close your eyes for half a second (or just keep looking for 1.5 s) and the computer says it out loud, in English or Arabic.</li>
+        <li>Or open the <b>Keyboard</b>: pick a letter group, then the letter, and press <b>Speak</b> to say your sentence.</li>
       </ol>
       <label class="field">Your screen size
         <select id="screen-size">
@@ -123,14 +123,14 @@
         </select>
       </label>
       <div class="start-row">
-        <button id="start-btn" class="btn primary big start" data-start="dots">👁️ Start gaze demo</button>
-        <button class="btn primary big start" data-start="talk">💬 Open Talk board</button>
-        <button class="btn primary big start" data-start="keys">⌨️ Open Keyboard</button>
+        <button id="start-btn" class="btn primary big start" data-start="dots">Start gaze demo</button>
+        <button class="btn primary big start" data-start="talk">Open Talk board</button>
+        <button class="btn primary big start" data-start="keys">Open Keyboard</button>
       </div>
       <p id="demo-status" class="demo-status">Works best in Chrome or Edge on a laptop with the webcam above the screen.</p>
     </div>
     <div class="card note">
-      <h3>🔒 Privacy</h3>
+      <h3>Privacy</h3>
       <p>All processing happens inside this browser tab: face landmarks (MediaPipe) and our model (ONNX Runtime Web) run locally on your CPU. No image or video is ever sent to a server or saved. Spoken phrases use your computer’s own text-to-speech voices. Closing the demo turns the camera off.</p>
       <h3>Honest expectations</h3>
       <p>Our paper numbers (6.6° → 5.4°) come from MPIIFaceGaze, where every camera is calibrated and the 3D head pose is known. In the browser we have to <em>estimate</em> the camera and head geometry from landmarks, and the screen size is a guess, so the live error is larger and the dot will wobble. That is why the demo also lights up a 3×3 screen region, which stays reliable, and why calibration helps so much here: it absorbs part of this person- and setup-specific error, which is exactly the idea behind M2.</p>
@@ -213,9 +213,9 @@
     <div class="hud">
       <div class="hud-row">
         <div class="seg" title="What the 9 tiles do">
-          <button data-app="dots" class="active">👁️ Gaze dots</button>
-          <button data-app="talk">💬 Talk board</button>
-          <button data-app="keys">⌨️ Keyboard</button>
+          <button data-app="dots" class="active">Gaze dots</button>
+          <button data-app="talk">Talk board</button>
+          <button data-app="keys">Keyboard</button>
         </div>
         <div class="seg" title="Which prediction to show">
           <button data-mode="before" class="active">Before</button>
@@ -229,8 +229,8 @@
       <div class="hud-row second">
         <span class="lbl-sm">Select by</span>
         <div class="seg small">
-          <button data-select="blink" class="active">😑 Long blink</button>
-          <button data-select="dwell">⏳ Look 1.5 s</button>
+          <button data-select="blink" class="active">Long blink</button>
+          <button data-select="dwell">Look 1.5 s</button>
         </div>
         <span class="lbl-sm talk-only">Voice</span>
         <div class="seg small talk-only">
@@ -239,7 +239,7 @@
         </div>
       </div>
       <p id="hud-msg"></p>
-      <p class="mono tiny"><span id="hud-stats"></span> · 🔒 on-device only, nothing is uploaded</p>
+      <p class="mono tiny"><span id="hud-stats"></span> · on-device only, nothing is uploaded</p>
     </div>
     <div class="previews">
       <canvas id="pv" width="160" height="90" title="Your camera (mirrored)"></canvas>

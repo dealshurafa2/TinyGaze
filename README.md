@@ -9,7 +9,7 @@ TinyGaze is a tiny deep learning model that lets users control a computer hands-
 
 ![M0 architecture](figures/m0_architecture.png)
 
-## 🔴 Live demo
+## Live demo
 
 **Website and in-browser demo: https://dealshurafa2.github.io/tinygaze/**
 
