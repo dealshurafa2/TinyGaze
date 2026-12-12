@@ -5,6 +5,7 @@ import {
   estimateNormalization, buildInput, SIZE_IN, Screen, baseHead, fitPersonalHead, applyPersonalHead,
   angularErrorDeg,
 } from "./gaze.js";
+import { TALK_PAGES, keyboardTiles, speak, beep, hasVoice } from "./boards.js";
 
 const CFG = {
   mediapipe: "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18",
@@ -15,6 +16,7 @@ const CFG = {
   lambdas: [1, 10, 100, 1000, 10000, 100000],
   calibMs: 1700, calibSkipMs: 650, testMs: 1400, testSkipMs: 550,
   smooth: 0.25,
+  dwellMs: 1500, cooldownMs: 900,
 };
 
 const $ = (s) => document.querySelector(s);
@@ -22,6 +24,8 @@ const state = {
   running: false, busy: false, mode: "before", personal: null, last: null,
   calib: null, test: null, blink: { closedSince: 0 }, fps: 0, inferMs: 0,
   smooth: { before: null, after: null },
+  app: "dots", lang: "en", selectBy: "blink", page: 0, group: null, typed: "",
+  dwell: { tile: -1, start: 0, until: 0 }, tiles: [],
 };
 let landmarker, session, head, video, screenModel, frameCanvas, frameCtx, previewCtx, overlay, octx;
 const inputBuf = new Float32Array(3 * SIZE_IN * SIZE_IN);
@@ -85,7 +89,7 @@ function openStage() {
   overlay = $("#overlay"); octx = overlay.getContext("2d");
   previewCtx = $("#crop").getContext("2d");
   resize(); window.addEventListener("resize", resize);
-  state.running = true; state.personal = null; setMode("before");
+  state.running = true; state.personal = null; setMode("before"); renderTiles();
   hud("Look around the screen. Press “Calibrate” to personalize the model to your eyes (9 dots).");
   requestAnimationFrame(loop);
 }
@@ -188,12 +192,18 @@ function draw() {
   const p = state.calib || state.test ? null : activePoint();
   let idx = -1;
   if (p) {
-    const c = Math.min(2, Math.max(0, Math.floor((p[0] / innerWidth) * 3)));
-    const r = Math.min(2, Math.max(0, Math.floor((p[1] / innerHeight) * 3)));
-    idx = r * 3 + c;
+    // nearest tile (a gaze point slightly off-grid, e.g. on the top bar, still picks the closest tile)
+    let best = Infinity;
+    tiles.forEach((t, i) => {
+      const r = t.getBoundingClientRect();
+      const dx = Math.max(r.left - p[0], 0, p[0] - r.right), dy = Math.max(r.top - p[1], 0, p[1] - r.bottom);
+      const dd = Math.hypot(dx, dy);
+      if (dd < best) { best = dd; idx = i; }
+    });
   }
   tiles.forEach((t, i) => t.classList.toggle("hot", i === idx));
   state.hotTile = idx;
+  dwell(idx);
   // calibration / test target
   const task = state.calib || state.test;
   if (task && task.i < task.points.length) {
@@ -213,6 +223,7 @@ function draw() {
     g.addColorStop(0, COLORS[k] + "cc"); g.addColorStop(1, COLORS[k] + "00");
     octx.fillStyle = g; octx.beginPath(); octx.arc(x, y, 46, 0, 2 * Math.PI); octx.fill();
     octx.fillStyle = COLORS[k]; octx.beginPath(); octx.arc(x, y, 9, 0, 2 * Math.PI); octx.fill();
+    if (state.app !== "dots") continue;
     octx.font = "600 13px Inter, system-ui, sans-serif"; octx.fillStyle = "#e8ecff";
     octx.fillText(k === "before" ? "before calibration" : "after calibration (M2)", x + 14, y - 12);
   }
@@ -300,15 +311,87 @@ function blink(res, now) {
   const get = (n) => bs.find((c) => c.categoryName === n)?.score ?? 0;
   const closed = get("eyeBlinkLeft") > 0.55 && get("eyeBlinkRight") > 0.55;
   const b = state.blink;
-  if (closed && !b.closedSince) b.closedSince = now;
+  if (closed && !b.closedSince) { b.closedSince = now; b.tile = state.hotTile; }   // gaze is unreliable while eyes are shut
   if (!closed && b.closedSince) {
     const dur = now - b.closedSince; b.closedSince = 0;
-    if (dur > 350 && dur < 1500 && state.hotTile >= 0) {       // deliberate long blink = click
-      const t = document.querySelectorAll(".tile")[state.hotTile];
-      t.classList.remove("clicked"); void t.offsetWidth; t.classList.add("clicked");
-      const n = t.querySelector("b"); n.textContent = String((+n.textContent || 0) + 1);
-    }
+    if (state.selectBy === "blink" && dur > 350 && dur < 1500 && b.tile >= 0) select(b.tile);  // deliberate long blink = click
   }
+  document.body.classList.toggle("eyes-closed", !!b.closedSince && now - b.closedSince > 350);
+}
+
+// ------------------------------------------------------------------ dwell to click
+function dwell(idx) {
+  // Each tile accumulates looking time and loses it twice as fast when not looked at, so a gaze that
+  // briefly slips off a tile does not restart the countdown.
+  const d = state.dwell, now = performance.now();
+  const dt = Math.min(200, now - (d.last || now)); d.last = now;
+  d.acc = d.acc || new Array(9).fill(0);
+  const tiles = document.querySelectorAll(".tile");
+  const active = state.selectBy === "dwell" && !state.blink.closedSince && now >= d.until && !state.calib && !state.test;
+  if (idx !== d.lastSel) d.lastSel = -1;          // after a selection, look away before the same tile fires again
+  for (let i = 0; i < 9; i++) {
+    d.acc[i] = !active || i === d.lastSel ? 0 : i === idx ? d.acc[i] + dt : Math.max(0, d.acc[i] - 2 * dt);
+    tiles[i]?.style.setProperty("--p", Math.min(1, d.acc[i] / CFG.dwellMs));
+  }
+  if (active && idx >= 0 && d.acc[idx] >= CFG.dwellMs) { d.acc.fill(0); d.until = now + CFG.cooldownMs; d.lastSel = idx; select(idx); }
+}
+
+// ------------------------------------------------------------------ gaze apps: dots / talk board / keyboard
+function currentTiles() {
+  if (state.app === "talk") return TALK_PAGES[state.page];
+  if (state.app === "keys") return keyboardTiles(state.group);
+  return Array.from({ length: 9 }, () => ({ counter: true }));
+}
+function renderTiles() {
+  state.tiles = currentTiles();
+  const els = document.querySelectorAll(".tile");
+  els.forEach((el, i) => {
+    const t = state.tiles[i] || { empty: true };
+    el.className = "tile" + (t.empty ? " empty" : "") + (t.urgent ? " urgent" : "") + (t.big ? " big" : "") + (t.huge ? " huge" : "");
+    const lbl = t.label ? (t.label[state.lang] || t.label.en) : "";
+    el.innerHTML = t.counter ? "<b></b>" : t.empty ? "" :
+      `<span class="ico">${t.icon || ""}</span><span class="lbl" dir="auto">${lbl}</span>`;
+  });
+  document.body.dataset.app = state.app;
+  $("#typed").textContent = state.typed;
+  document.querySelectorAll("[data-app]").forEach((b) => b.classList.toggle("active", b.dataset.app === state.app));
+  document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("active", b.dataset.lang === state.lang));
+  document.querySelectorAll("[data-select]").forEach((b) => b.classList.toggle("active", b.dataset.select === state.selectBy));
+}
+function flash(i, cls = "clicked") {
+  const t = document.querySelectorAll(".tile")[i]; if (!t) return;
+  t.classList.remove(cls); void t.offsetWidth; t.classList.add(cls);
+}
+function select(i) {
+  const t = state.tiles[i]; if (!t || t.empty) return;
+  if (t.counter) {
+    const n = document.querySelectorAll(".tile")[i].querySelector("b"); n.textContent = String((+n.textContent || 0) + 1);
+    flash(i); return;
+  }
+  if (t.say) {
+    const text = t.say[state.lang] || t.say.en;
+    if (t.urgent) beep();
+    const ok = speak(text, state.lang, t.urgent ? 2 : 1);
+    if (!ok) hud(`No ${state.lang === "ar" ? "Arabic" : ""} voice installed on this computer, showing the phrase instead: “${text}”`);
+    else hud(`🔊 “${text}”`);
+    flash(i, t.urgent ? "alarm" : "clicked"); return;
+  }
+  if (t.page != null) { state.page = t.page; renderTiles(); return; }
+  if (t.group != null) { state.group = t.group; renderTiles(); return; }
+  if (t.back) { state.group = null; renderTiles(); return; }
+  if (t.key != null) { state.typed += t.key; state.group = null; renderTiles(); flash(i); return; }
+  if (t.del) { state.typed = state.typed.slice(0, -1); renderTiles(); flash(i); return; }
+  if (t.clear) { state.typed = ""; state.group = null; renderTiles(); return; }
+  if (t.speak) { speak(state.typed.toLowerCase(), "en"); hud(`🔊 “${state.typed}”`); flash(i); }
+}
+function setApp(app) {
+  state.app = app; state.page = 0; state.group = null; renderTiles();
+  const tips = {
+    dots: "Gaze dots: look around. The highlighted tile is where the model thinks you are looking.",
+    talk: `Talk board: look at a phrase, then ${state.selectBy === "blink" ? "close your eyes for about half a second" : "keep looking for 1.5 s"} to say it out loud.`,
+    keys: "Keyboard: pick a letter group, then the letter. “Speak” reads your sentence aloud.",
+  };
+  hud(tips[app] + (state.personal ? "" : " Calibrate first for better aim."));
 }
 
 // ------------------------------------------------------------------ wiring
@@ -319,6 +402,15 @@ export function init() {
   $("#btn-test").addEventListener("click", () => startTask("test"));
   $("#screen-size").addEventListener("change", () => { if (overlay) resize(); });
   document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+  document.querySelectorAll("[data-app]").forEach((b) => b.addEventListener("click", () => setApp(b.dataset.app)));
+  document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
+    state.lang = b.dataset.lang; renderTiles();
+    if (!hasVoice(state.lang)) hud(state.lang === "ar" ? "No Arabic voice found on this computer: phrases will be shown but may not be spoken. (Windows: Settings → Time & language → Speech → add Arabic.)" : "");
+  }));
+  document.querySelectorAll("[data-select]").forEach((b) => b.addEventListener("click", () => { state.selectBy = b.dataset.select; renderTiles(); setApp(state.app); }));
+  // mouse fallback so the boards can be tried without a camera-calibrated gaze
+  document.querySelectorAll(".tile").forEach((el, i) => el.addEventListener("click", () => select(i)));
+  if ("speechSynthesis" in window) speechSynthesis.getVoices();
   document.addEventListener("keydown", (e) => {
     if ($("#stage").hidden) return;
     if (e.key === "Escape" && !document.fullscreenElement) closeStage();

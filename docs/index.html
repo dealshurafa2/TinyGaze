@@ -17,6 +17,7 @@
   <a class="brand" href="#top"><span class="eye" aria-hidden="true"></span>TinyGaze</a>
   <nav>
     <a href="#how">How it works</a>
+    <a href="#use">Accessibility</a>
     <a href="#demo">Live demo</a>
     <a href="#results">Results</a>
     <a href="#video">Video</a>
@@ -82,6 +83,18 @@
   <figure class="figure"><img src="assets/normalization_examples.png" alt="Examples of normalized face crops from MPIIFaceGaze" loading="lazy"><figcaption>Normalized MPIIFaceGaze faces with gaze arrows: this is what the network is trained on.</figcaption></figure>
 </section>
 
+<!-- ================================================================== ACCESSIBILITY -->
+<section class="section" id="use">
+  <p class="kicker">Why it matters</p>
+  <h2>Point, click and speak with your eyes</h2>
+  <p class="lead-left">People with ALS, spinal cord injuries, stroke or cerebral palsy often keep control of their eyes after they lose control of their hands and voice. TinyGaze turns any laptop into a simple communication aid. No eye-tracker hardware, no installation, no internet connection to a server.</p>
+  <div class="models">
+    <div class="card model"><span class="badge star">💬</span><h3>Talk board</h3><p>Nine big buttons with everyday phrases: yes, no, I need help, I’m thirsty, I’m in pain… Look and blink, and the computer speaks it aloud in English or Arabic. “I need help” also plays an alert sound.</p></div>
+    <div class="card model"><span class="badge star">⌨️</span><h3>Gaze keyboard</h3><p>Two looks per letter: first a group (A–E, F–J, …), then the letter. Big targets suit the accuracy a webcam can give, and “Speak” reads the sentence.</p></div>
+    <div class="card model"><span class="badge star">😑</span><h3>Blink or dwell to click</h3><p>Select with a deliberate long blink (natural short blinks are ignored), or by keeping your gaze on a button for 1.5 seconds. A progress bar shows the countdown.</p></div>
+  </div>
+</section>
+
 <!-- ================================================================== DEMO -->
 <section class="section demo" id="demo">
   <p class="kicker">Live demo</p>
@@ -94,7 +107,8 @@
         <li>Press <b>Calibrate</b> and follow 9 yellow dots with your eyes (about 15 seconds).</li>
         <li>The <span class="dot c"></span> cyan dot is <b>M2 after calibration</b>. Switch between <i>Before</i>, <i>After</i> and <i>Both</i>.</li>
         <li>Press <b>Test accuracy</b> to measure the error on 5 new dots, before vs after.</li>
-        <li>Bonus: look at a tile and do a long blink to “click” it.</li>
+        <li>Open the <b>💬 Talk board</b>: look at a big phrase button and close your eyes for half a second (or just keep looking for 1.5 s) and the computer says it out loud, in English or Arabic.</li>
+        <li>Or open the <b>⌨️ Keyboard</b>: pick a letter group, then the letter, and press <b>Speak</b> to say your sentence.</li>
       </ol>
       <label class="field">Your screen size
         <select id="screen-size">
@@ -112,7 +126,7 @@
     </div>
     <div class="card note">
       <h3>🔒 Privacy</h3>
-      <p>All processing happens inside this browser tab: face landmarks (MediaPipe) and our model (ONNX Runtime Web) run locally on your CPU. No image or video is ever sent to a server or saved. Closing the demo turns the camera off.</p>
+      <p>All processing happens inside this browser tab: face landmarks (MediaPipe) and our model (ONNX Runtime Web) run locally on your CPU. No image or video is ever sent to a server or saved. Spoken phrases use your computer’s own text-to-speech voices. Closing the demo turns the camera off.</p>
       <h3>Honest expectations</h3>
       <p>Our paper numbers (6.6° → 5.4°) come from MPIIFaceGaze, where every camera is calibrated and the 3D head pose is known. In the browser we have to <em>estimate</em> the camera and head geometry from landmarks, and the screen size is a guess, so the live error is larger and the dot will wobble. That is why the demo also lights up a 3×3 screen region, which stays reliable, and why calibration helps so much here: it absorbs part of this person- and setup-specific error, which is exactly the idea behind M2.</p>
     </div>
@@ -190,32 +204,50 @@
 
 <!-- ================================================================== FULL-SCREEN STAGE -->
 <div id="stage" hidden>
-  <div class="grid" aria-hidden="true">
+  <div class="topbar">
+    <div class="hud">
+      <div class="hud-row">
+        <div class="seg" title="What the 9 tiles do">
+          <button data-app="dots" class="active">👁️ Gaze dots</button>
+          <button data-app="talk">💬 Talk board</button>
+          <button data-app="keys">⌨️ Keyboard</button>
+        </div>
+        <div class="seg" title="Which prediction to show">
+          <button data-mode="before" class="active">Before</button>
+          <button data-mode="after" disabled>After (M2)</button>
+          <button data-mode="both" disabled>Both</button>
+        </div>
+        <button id="btn-calib" class="btn primary sm">Calibrate (9 dots)</button>
+        <button id="btn-test" class="btn ghost sm">Test accuracy</button>
+        <button id="btn-exit" class="btn ghost sm">Exit</button>
+      </div>
+      <div class="hud-row second">
+        <span class="lbl-sm">Select by</span>
+        <div class="seg small">
+          <button data-select="blink" class="active">😑 Long blink</button>
+          <button data-select="dwell">⏳ Look 1.5 s</button>
+        </div>
+        <span class="lbl-sm talk-only">Voice</span>
+        <div class="seg small talk-only">
+          <button data-lang="en" class="active">English</button>
+          <button data-lang="ar">العربية</button>
+        </div>
+      </div>
+      <p id="hud-msg"></p>
+      <p class="mono tiny"><span id="hud-stats"></span> · 🔒 on-device only, nothing is uploaded</p>
+    </div>
+    <div class="previews">
+      <canvas id="pv" width="160" height="90" title="Your camera (mirrored)"></canvas>
+      <canvas id="crop" width="112" height="112" title="What the model sees: normalized 112×112 face"></canvas>
+    </div>
+  </div>
+  <div class="textbar"><span id="typed"></span><i class="caret"></i></div>
+  <div class="grid">
     <div class="tile"><b></b></div><div class="tile"><b></b></div><div class="tile"><b></b></div>
     <div class="tile"><b></b></div><div class="tile"><b></b></div><div class="tile"><b></b></div>
     <div class="tile"><b></b></div><div class="tile"><b></b></div><div class="tile"><b></b></div>
   </div>
   <canvas id="overlay"></canvas>
-  <div class="hud">
-    <div class="hud-row">
-      <div class="seg">
-        <button data-mode="before" class="active">Before</button>
-        <button data-mode="after" disabled>After (M2)</button>
-        <button data-mode="both" disabled>Both</button>
-      </div>
-      <button id="btn-calib" class="btn primary sm">Calibrate (9 dots)</button>
-      <button id="btn-test" class="btn ghost sm">Test accuracy</button>
-      <button id="btn-exit" class="btn ghost sm">Exit</button>
-    </div>
-    <p id="hud-msg"></p>
-    <p id="hud-stats" class="mono"></p>
-    <p class="mono tiny">🔒 on-device only · nothing is uploaded</p>
-  </div>
-  <div class="previews">
-    <canvas id="pv" width="192" height="108" title="Your camera (mirrored)"></canvas>
-    <canvas id="crop" width="112" height="112" title="What the model sees: normalized 112×112 face"></canvas>
-    <span>camera · model input</span>
-  </div>
   <video id="cam" playsinline muted></video>
 </div>
 

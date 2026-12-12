@@ -4,6 +4,8 @@ This folder is the project website, served with GitHub Pages. It is plain HTML/C
 
 - `index.html`, `style.css`: landing page (summary, architecture, results, video, team, citations).
 - `js/demo.js`: live webcam demo (camera, MediaPipe Face Landmarker, ONNX Runtime Web, calibration, accuracy test, blink-to-click).
+- `js/boards.js`: the gaze apps on the 3x3 grid: talk board (18 everyday phrases in English and Arabic, spoken with the
+  browser's text-to-speech) and a two-step keyboard (letter group, then letter). Select by long blink or 1.5 s dwell.
 - `js/gaze.js`: the maths: face normalization (browser version of `src/gaze_utils.normalize_face`), model input
   (same as `train_m0.to_input` eval: 128 px crop, centre 120 px, 112 px, ImageNet normalization),
   screen geometry, and the M2 "head" personalization (same as `m1_m2.fit_predict`, method `head`).
