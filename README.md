@@ -1,120 +1,113 @@
 # TinyGaze
 
-**Can a compressed webcam gaze model still personalize to new users?**
+**A tiny, personalized and quantized webcam gaze model**
 
 CS4085 Deep Learning, Fall 2026, Effat University (supervisor: Dr Naila Marir).
-Team: Danya Alshurafa and Sedra Masalha. Track B (research paper). Course theme: *Tiny Deep Learning Models*.
+Team: Danya Alshurafa and Sedra Masalha.
 
-TinyGaze is a tiny deep learning model that lets users control a computer hands-free, pointing by looking and clicking by blinking, using only a webcam. It adapts to each new user from a few calibration dots and is compressed to run in real time in the browser. The goal is a low-cost way for people who cannot use a mouse to point and click with their eyes.
-
-![M0 architecture](figures/m0_architecture.png)
-
-## Live demo
-
-**Website and in-browser demo: https://dealshurafa2.github.io/TinyGaze/**
-
-Open it on a laptop, press *Start camera*, calibrate with 9 dots, and compare the gaze before and after personalization.
-The INT8 model (1.6 MB) runs locally with ONNX Runtime Web; no video leaves your device. Source: [`docs/`](docs/).
+- Report: [`report/1_Report.pdf`](report/1_Report.pdf) (LaTeX source in [`report/`](report/), ACL template)
+- Poster: [`poster/2_Poster.pdf`](poster/2_Poster.pdf)
+- Video demo (1–2 min): https://youtu.be/VwdZS-5bbnE
+- In-browser demo: https://dealshurafa2.github.io/TinyGaze/ (source in [`docs/`](docs/))
 
 ## Research question
 
-> Can a tiny, compressed gaze model still personalize to a new person from a few calibration samples, and how much does personalization actually help?
+Can a tiny gaze model, personalized to each new user from a few calibration images and stored with 8-bit weights, beat its baseline while being far cheaper than a strong reference model?
 
-| Model | What it is | Status |
-|---|---|---|
-| **M0** baseline | MobileNetV3-Small (ImageNet-pretrained), normalized 112×112 face → gaze (pitch, yaw), L1 loss | ✅ Done |
-| **M1** personalization | M0 adapted to a new person from k = 3 / 5 / 9 calibration samples: fine-tuning, MAML, ridge calibration | Planned (Item 3) |
-| **M2** compression | M1 with an INT8-quantized backbone and a small float head personalized on-device; ONNX Runtime Web | Planned (Item 3) |
+| Model | What it is |
+|---|---|
+| **M0** baseline | MobileNetV3-Small (ImageNet-pretrained), normalized 112×112 face → gaze (pitch, yaw), FP32, no calibration |
+| **M1** strong reference | ResNet-18 (ImageNet-pretrained), same input, recipe, splits and seeds as M0 |
+| **M2** ours | M0's backbone with weight-only INT8 weights (W8A32, ONNX) + a per-user FP32 head fitted in closed form from k calibration images |
 
-**Hypotheses.** H1: with 9 samples, M1 lowers the error on unseen people by ≥15% vs M0. H2: M2 is ≥3× smaller and ≥2× faster than M1 and keeps ≥80% of M1's improvement.
+**H1 (quality):** M2 with k = 9 lowers M0's error on unseen people by at least 15%.
+**H2 (cost):** M2 is at least 3× smaller and 2× faster than M1 on CPU, and keeps at least 80% of the FP32 calibration gain.
 
-## Results so far (M0)
+## Main results
 
-Leave-one-person-out over the 15 MPIIFaceGaze participants, 3 seeds:
+Leave-one-person-out over the 15 MPIIFaceGaze people, mean ± std over 3 seeds. Full tables: [`results/final/final_results.md`](results/final/final_results.md) and [`results/final/final_numbers.json`](results/final/final_numbers.json).
 
-| Model | Mean angular error | Params | MACs (112×112) | Size (fp32) |
-|---|---|---|---|---|
-| Mean predictor (reference) | 11.31° | – | – | – |
-| **M0** (MobileNetV3-Small) | **6.56 ± 0.08°** | 1.52 M | 15.9 M | 6.08 MB |
+| Model | Error, no calibration (°) | Error, k = 9 (°) | Params (M) | Size (MB) | CPU latency, ms (median) |
+|---|---|---|---|---|---|
+| M0 MobileNetV3-Small FP32 | 6.56 ± 0.08 | 5.37 ± 0.05 | 1.52 | 6.08 | 1.08 |
+| M1 ResNet-18 FP32 | 5.78 ± 0.30 | 3.94 ± 0.06 | 11.18 | 44.70 | 16.45 |
+| **M2 INT8 weights + personal head** | 6.64 ± 0.15 | **5.44 ± 0.05** | 1.52 | 1.65 | 1.22 |
 
-- Overfit-one-batch test passed (72.7° → 0.002° on 32 images).
-- Errors differ a lot between people (about 4° to 11°), which is why we personalize in M1.
-- Full per-person table: [`results/m0/m0_results.md`](results/m0/m0_results.md)
+Latency: batch 1, 1 thread, ONNX Runtime 1.32.0 on a Colab x86-64 CPU ([`results/cost/cost_colab.json`](results/cost/cost_colab.json)). The mean predictor scores 11.31°.
 
-<p>
-<img src="figures/m0_per_person.png" width="49%">
-<img src="figures/m0_loss_curves.png" width="49%">
-</p>
+- H1 supported: 6.56° → 5.44° is 17% lower.
+- H2 supported: 27.1× smaller, 13.5× faster than M1, and keeps 94% of the FP32 calibration gain.
+- Quantizing activations to 8 bits as well (W8A8) fails; see [`results/int8/int8_diagnosis.md`](results/int8/int8_diagnosis.md).
 
 ## Dataset
 
-**MPIIFaceGaze**: 15 participants, 37,667 annotated laptop-webcam images. It is **not included** in this repository; download it from DaRUS.
+**MPIIFaceGaze**: 15 participants, 37,667 images. It is **not included** in this repository; download it from DaRUS. License: CC BY-NC-SA 4.0 (non-commercial use only).
 
 Please cite both:
 
 - A. Bulling. *MPIIFaceGaze*. DaRUS, V1, 2023. https://doi.org/10.18419/DARUS-3240
 - X. Zhang, Y. Sugano, M. Fritz, A. Bulling. "It's Written All Over Your Face: Full-Face Appearance-Based Gaze Estimation." *CVPR Workshops (CVPRW)*, 2017.
 
-License: **CC BY-NC-SA 4.0** (non-commercial use only).
-
-We normalize each face to a canonical camera view (Sugano et al. 2014; Zhang et al. 2018), then crop it to 128×128:
-
-![normalized faces](figures/normalization_examples.png)
+No datasets or trained PyTorch weights are stored here. The only model file is the small INT8 demo model in `docs/models/` (1.6 MB), which the browser demo needs.
 
 ## Repository structure
 
 ```
-TinyGaze/
+tinygaze/
 ├── src/
 │   ├── gaze_utils.py              # angle conversions, angular error, face normalization
-│   ├── prepare_data.py            # raw MPIIFaceGaze -> normalized 128x128 crops (one .npz per person)
-│   ├── make_splits_and_stats.py   # leave-one-person-out splits with sample IDs, statistics, duplicate check
-│   ├── train_m0.py                # M0: params/MACs, LOPO training + evaluation, results table + curves
-│   └── overfit_check.py           # overfit-one-batch sanity test
-├── notebooks/
-│   └── M0_pipeline_colab.ipynb    # runs the whole pipeline on Google Colab
-├── results/
-│   ├── data/                      # dataset_stats.csv, duplicates.txt (lopo_splits.json goes here too)
-│   └── m0/                        # m0_results.md, overfit_test.json, m0_profile_*.json
-├── figures/                       # all figures used in the report
-├── report/                        # LaTeX source of the report (ACL style; figures are in ../figures)
-├── requirements.txt
-└── .gitignore                     # keeps the dataset, crops and weights out of git
+│   ├── prepare_data.py            # raw MPIIFaceGaze -> normalized crops (one .npz per person)
+│   ├── make_splits_and_stats.py   # leave-one-person-out splits, statistics, duplicate check
+│   ├── train_m0.py                # M0 and M1 (--arch resnet18): profile, LOPO training, summary + curves
+│   ├── overfit_check.py           # overfit-one-batch sanity test
+│   ├── m1_m2.py                   # ONNX export + INT8, features, calibration, latency, final tables
+│   ├── make_fig3_accuracy_vs_latency.py
+│   └── HOW_TO_RUN_M1_M2.md        # notes written while planning the M1/M2 runs
+├── notebooks/                     # Colab notebooks that ran everything (T4 GPU)
+├── results/                       # data stats and splits, m0, m1, int8 diagnosis, cost, final tables and figures
+├── report/                        # LaTeX source (main.tex, refs.bib, ACL style, figures/) and 1_Report.pdf
+├── poster/                        # 2_Poster.pdf, the poster .pptx and build_poster.py
+├── docs/                          # in-browser demo (GitHub Pages)
+├── figures/                       # earlier figures (M0 stage)
+└── requirements.txt
 ```
 
 ## How to run
 
-**Easiest: Google Colab (T4 GPU).** Put the DaRUS zip and the `src/` files in your Google Drive, open `notebooks/M0_pipeline_colab.ipynb`, set the paths in the first cell, and choose *Runtime → Run all*.
-
-**From a terminal:**
+**Google Colab (T4 GPU), recommended.** Put the DaRUS zip and `src/` in your Google Drive, open `notebooks/M1_M2_colab (1).ipynb`, set the paths in the first cell and run the cells in order. The commands it runs:
 
 ```bash
 pip install -r requirements.txt
 
-# 1. normalize faces (about 20 min)
-python src/prepare_data.py --raw <folder containing p00..p14> --out data/mpiifg_128
-
-# 2. statistics + leave-one-person-out splits
+# 1. data: normalize faces, then statistics + leave-one-person-out splits
+python src/prepare_data.py --raw <folder with p00..p14> --out data/mpiifg_128
 python src/make_splits_and_stats.py --data data/mpiifg_128 --out results/data
 
-# 3. M0 cost, sanity check, training (about 30 min per seed on a T4), summary
-python src/train_m0.py --mode profile --size 112 --out results/m0
-python src/overfit_check.py --data data/mpiifg_128 --out results/m0
-python src/train_m0.py --mode lopo --data data/mpiifg_128 --out results/m0 --seeds 0 1 2
-python src/train_m0.py --mode summary --out results/m0
+# 2. M0 (MobileNetV3-Small) and M1 (ResNet-18): 15 folds x 3 seeds, 10 epochs, weights saved per fold
+python src/train_m0.py --mode lopo --arch mnv3s    --data data/mpiifg_128 --out results/m0_final --seeds 0 1 2 --epochs 10 --size 112 --save-ckpt
+python src/train_m0.py --mode lopo --arch resnet18 --data data/mpiifg_128 --out results/m1_ref   --seeds 0 1 2 --epochs 10 --size 112 --save-ckpt
+python src/train_m0.py --mode summary --out results/m0_final
+python src/train_m0.py --mode summary --out results/m1_ref
+
+# 3. M2: ONNX export with weight-only INT8 (W8A32), features, per-user calibration (k = 0,1,3,5,9,16; 20 draws)
+python src/m1_m2.py --mode export   --data data/mpiifg_128 --res results --models m0 m1 --seeds 0 1 2
+python src/m1_m2.py --mode export   --data data/mpiifg_128 --res results --models m0 --seeds 0 1 2 --quant w8a32 --force
+python src/m1_m2.py --mode features --data data/mpiifg_128 --res results --variants m0_fp32 m0_int8 m1_fp32 --seeds 0 1 2
+python src/m1_m2.py --mode calib    --res results --variants m0_fp32 m0_int8 m1_fp32 --seeds 0 1 2 --draws 20
+
+# 4. cost (params, MACs, size, CPU latency) and the final tables, hypotheses and figures
+python src/m1_m2.py --mode bench   --res results --threads 1 4 --warmup 50 --runs 500 --tag colab
+python src/m1_m2.py --mode summary --res results
+
+# optional: the W8A8 diagnosis (static INT8 activations)
+python src/m1_m2.py --mode qsweep --data data/mpiifg_128 --res results --models m0 --seeds 0 --folds 0
+python src/m1_m2.py --mode qdiag  --data data/mpiifg_128 --res results --models m0 --seeds 0 --folds 0
 ```
 
-**Evaluation protocol.** Fold *i* tests on person *i*, uses person *(i+1) mod 15* only to pick the best epoch, and trains on the other 13. Test people are never used for any choice. Seeds: 0, 1, 2.
+**Evaluation protocol.** Fold *i* tests on person *i*, uses person *(i+1) mod 15* as the validation person (best epoch, calibration method and λ), and trains on the other 13. Test people are never used for any choice. Seeds 0, 1, 2.
 
-## Hardware
-
-- Training: Google Colab, NVIDIA T4 GPU (about 1.8 min per fold).
-- Latency measurements (M2): 13th Gen Intel Core i7-1355U laptop CPU (10 cores, 12 threads), 16 GB RAM; results added in Item 3.
-
-## Links
-
-- Report: `report/` (PDF submitted on Blackboard)
+**Hardware and time.** Training on a Colab NVIDIA T4: about 1.8 min per fold for M0 and 2.6 min for M1, 3.3 GPU hours for all 90 runs. Latency on one thread of a Colab x86-64 CPU.
 
 ## AI assistance
 
-We used Claude (Anthropic) to help write and debug code, explain concepts, and draft text, which we then edited. All experiments were run and checked by us. See the AI Use Statement in the report.
+We used Claude (Anthropic) and Gemini (Google). See the AI-Use Statement in the report for what each was used for.

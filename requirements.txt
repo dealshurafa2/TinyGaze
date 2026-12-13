@@ -1,7 +1,8 @@
-# Versions used on Google Colab (Nov 2026). After your next Colab run, replace these
-# with the exact versions from:  !pip freeze | grep -E "torch|numpy|opencv|scipy|matplotlib"
-torch
-torchvision
+# Versions used for the final runs on Google Colab (from the Colab output, Dec 2026).
+torch==2.14.1
+torchvision==0.29.1
+onnxruntime==1.32.0
+onnx
 numpy
 scipy
 opencv-python-headless
