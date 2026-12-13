@@ -1,0 +1,41 @@
+{
+  "_comment": "Fill from item3-experiments/final/final_numbers.json and cost/cost_laptop.json. null = pending: prints as red [TBD]. fig_error_vs_k: path to fig_error_vs_k.png once it exists. Then run: python build_poster.py",
+  "group": null,
+  "video_url": "https://youtu.be/VwdZS-5bbnE",
+  "m0": {
+    "err": 6.56,
+    "std": 0.08,
+    "params_m": 1.52,
+    "size_mb": 6.08,
+    "latency_ms": 1.08
+  },
+  "m1": {
+    "err": 5.78,
+    "std": 0.3,
+    "params_m": 11.18,
+    "size_mb": 44.7,
+    "latency_ms": 16.45
+  },
+  "m1_cal": {
+    "err": 3.94,
+    "std": 0.06
+  },
+  "m2": {
+    "err": 5.44,
+    "std": 0.05,
+    "params_m": 1.52,
+    "size_mb": 1.65,
+    "latency_ms": 1.22
+  },
+  "ablation": {
+    "k0": 6.64,
+    "k3": 5.95,
+    "k5": 5.74,
+    "fp32_backbone": 5.37,
+    "gain_kept_pct": 94
+  },
+  "h1_verdict": "Supported",
+  "h2_verdict": "Supported",
+  "fig_error_vs_k": "/mnt/project-files/item4-manuscript/report/figures/fig_error_vs_k.png",
+  "fig_acc_latency": "/mnt/project-files/item4-manuscript/report/figures/fig_accuracy_vs_latency.png"
+}
