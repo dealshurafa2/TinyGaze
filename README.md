@@ -110,5 +110,5 @@ python src/m1_m2.py --mode qdiag  --data data/mpiifg_128 --res results --models 
 
 ## AI assistance
 
-We used Claude (Anthropic) and Chatgpt. See the AI-Use Statement in the report for what each was used for.
+AI tools: Claude (code, editing and checking of the report and paper, demo, video slides), Gemini (two illustrative clips in the demo video), ChatGPT (a critical review of the AICCONF manuscript).
 
