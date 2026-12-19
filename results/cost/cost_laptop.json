@@ -1,0 +1,118 @@
+{
+ "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
+ "ram_gb": 15.6,
+ "os": "Windows-10-10.0.26300-SP0",
+ "python": "3.11.4",
+ "onnxruntime": "1.32.0",
+ "batch": 1,
+ "input": "1x3x112x112",
+ "warmup": 50,
+ "runs": 500,
+ "threads": [
+  1,
+  4
+ ],
+ "note": "Danya's laptop, plugged in",
+ "rows": [
+  {
+   "model": "M0 baseline (MobileNetV3-Small, FP32)",
+   "key": "m0",
+   "precision": "fp32",
+   "params": 1519906,
+   "macs": 15935560,
+   "onnx_size_mb": 6.056,
+   "latency_ms_1thread": {
+    "median": 1.115,
+    "q1": 0.905,
+    "q3": 1.557,
+    "iqr": 0.652
+   },
+   "latency_ms_4thread": {
+    "median": 1.176,
+    "q1": 0.984,
+    "q3": 1.566,
+    "iqr": 0.582
+   }
+  },
+  {
+   "model": "M2 ours (MobileNetV3-Small, INT8 weights W8A32)",
+   "key": "m0",
+   "precision": "int8",
+   "params": 1519906,
+   "macs": 15935560,
+   "onnx_size_mb": 1.623,
+   "latency_ms_1thread": {
+    "median": 0.966,
+    "q1": 0.83,
+    "q3": 1.188,
+    "iqr": 0.358
+   },
+   "latency_ms_4thread": {
+    "median": 1.642,
+    "q1": 1.219,
+    "q3": 2.357,
+    "iqr": 1.137
+   }
+  },
+  {
+   "model": "M1 strong reference (ResNet-18, FP32)",
+   "key": "m1",
+   "precision": "fp32",
+   "params": 11177538,
+   "macs": 484848640,
+   "onnx_size_mb": 44.685,
+   "latency_ms_1thread": {
+    "median": 24.001,
+    "q1": 22.32,
+    "q3": 25.917,
+    "iqr": 3.597
+   },
+   "latency_ms_4thread": {
+    "median": 15.223,
+    "q1": 9.428,
+    "q3": 18.307,
+    "iqr": 8.879
+   }
+  },
+  {
+   "model": "ResNet-18 INT8 (W8A8 static)",
+   "key": "m1",
+   "precision": "int8",
+   "params": 11177538,
+   "macs": 484848640,
+   "onnx_size_mb": 11.295,
+   "latency_ms_1thread": {
+    "median": 3.988,
+    "q1": 3.559,
+    "q3": 4.788,
+    "iqr": 1.229
+   },
+   "latency_ms_4thread": {
+    "median": 3.464,
+    "q1": 2.858,
+    "q3": 4.099,
+    "iqr": 1.241
+   }
+  },
+  {
+   "model": "M2 trained backbone shipped with the demo (INT8 weights)",
+   "key": "m0",
+   "precision": "int8_demo",
+   "params": null,
+   "macs": null,
+   "onnx_size_mb": 1.652,
+   "latency_ms_1thread": {
+    "median": 1.037,
+    "q1": 0.844,
+    "q3": 1.209,
+    "iqr": 0.365
+   },
+   "latency_ms_4thread": {
+    "median": 1.247,
+    "q1": 1.002,
+    "q3": 1.482,
+    "iqr": 0.48
+   }
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
+ "os": "Windows-10-10.0.26300-SP0",
+ "onnxruntime": "1.32.0",
+ "model": "M2 ours (MobileNetV3-Small, INT8 weights W8A32)",
+ "note": "Danya's laptop, plugged in",
+ "results": {
+  "k9": {
+   "features_k_frames_ms": {
+    "median": 9.7125,
+    "q1": 8.2537,
+    "q3": 11.6451
+   },
+   "fit_fixed_lambda_ms": {
+    "median": 0.045,
+    "q1": 0.0422,
+    "q3": 0.0613
+   },
+   "fit_lambda_search_ms": {
+    "median": 4.2966,
+    "q1": 3.2201,
+    "q3": 5.6973
+   },
+   "total_fixed_lambda_ms": 9.758,
+   "total_lambda_search_ms": 14.009
+  },
+  "k16": {
+   "features_k_frames_ms": {
+    "median": 68.0082,
+    "q1": 57.3622,
+    "q3": 78.6267
+   },
+   "fit_fixed_lambda_ms": {
+    "median": 0.1589,
+    "q1": 0.1203,
+    "q3": 0.2225
+   },
+   "fit_lambda_search_ms": {
+    "median": 43.6082,
+    "q1": 39.1421,
+    "q3": 52.9347
+   },
+   "total_fixed_lambda_ms": 68.167,
+   "total_lambda_search_ms": 111.616
+  }
+ },
+ "user_time_note": "browser prototype shows each of the 9 dots for 1.7 s (docs/js/demo.js calibMs), about 15 s of looking at dots; design value, not measured"
+}
