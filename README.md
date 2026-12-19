@@ -110,4 +110,5 @@ python src/m1_m2.py --mode qdiag  --data data/mpiifg_128 --res results --models 
 
 ## AI assistance
 
-We used Claude (Anthropic) and Gemini (Google). See the AI-Use Statement in the report for what each was used for.
+We used Claude (Anthropic) and Chatgpt. See the AI-Use Statement in the report for what each was used for.
+
